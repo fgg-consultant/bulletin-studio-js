@@ -11,6 +11,7 @@ import { library, refresh, remove } from '../library'
 import { href, replace } from '../router'
 import Breadcrumbs from '../components/studio/Breadcrumbs.vue'
 import KindTile from '../components/studio/KindTile.vue'
+import ServiceIcon from '../components/studio/ServiceIcon.vue'
 import StatusPills from '../components/studio/StatusPills.vue'
 import StudioLayout from '../components/studio/StudioLayout.vue'
 
@@ -154,7 +155,10 @@ async function removePublication(b: BulletinMeta) {
         <li v-for="b in page.items" :key="b.id" class="flex items-center border-t border-slate-100 pe-3 hover:bg-slate-50">
           <a :href="href({ name: 'editor', id: b.id })" class="bs-focus flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5 py-3 ps-5 text-slate-800">
             <span class="flex min-w-0 flex-[1_1_320px] items-center gap-3">
-              <KindTile :kind="b.kind" />
+              <span class="flex shrink-0 items-center gap-1.5">
+                <ServiceIcon :service="b.service" />
+                <KindTile :kind="b.kind" />
+              </span>
               <span class="flex min-w-0 flex-col">
                 <span class="truncate font-semibold">{{ b.title }}</span>
                 <span class="text-[13px] text-slate-500">

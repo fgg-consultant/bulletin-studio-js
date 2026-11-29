@@ -12,6 +12,7 @@ import { openNewPublication, periodLabel } from '../newPublication'
 import { go, href } from '../router'
 import Breadcrumbs from '../components/studio/Breadcrumbs.vue'
 import KindTile from '../components/studio/KindTile.vue'
+import ServiceIcon from '../components/studio/ServiceIcon.vue'
 import StatusPills from '../components/studio/StatusPills.vue'
 import StudioLayout from '../components/studio/StudioLayout.vue'
 
@@ -98,7 +99,10 @@ async function removeIssue(b: BulletinMeta) {
     <template v-else-if="tpl">
       <section aria-labelledby="bs-template-title" class="bs-card p-6">
         <div class="flex flex-wrap items-start gap-4">
-          <KindTile :kind="tpl.kind" template size="lg" :image="tpl.productImage" />
+          <span class="flex shrink-0 items-center gap-1.5">
+            <ServiceIcon :service="tpl.service" size="lg" />
+            <KindTile :kind="tpl.kind" template size="lg" :image="tpl.productImage" />
+          </span>
           <div class="min-w-0 flex-[1_1_380px]">
             <div class="mb-1.5 flex flex-wrap gap-1.5">
               <span class="bs-pill bg-amber-100 font-semibold! text-amber-800">{{ t('status.template') }}</span>

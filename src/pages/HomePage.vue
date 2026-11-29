@@ -11,6 +11,7 @@ import { formatAge, formatDayAt, formatLongDay, formatWhen, t } from '../i18n'
 import { library, refresh } from '../library'
 import { href } from '../router'
 import KindTile from '../components/studio/KindTile.vue'
+import ServiceIcon from '../components/studio/ServiceIcon.vue'
 import StatusPills from '../components/studio/StatusPills.vue'
 import StudioLayout from '../components/studio/StudioLayout.vue'
 
@@ -59,7 +60,10 @@ const editor = (id: number) => href({ name: 'editor', id })
           :key="b.id"
           class="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 border-t border-orange-100 px-5 py-3.5"
         >
-          <KindTile :kind="b.kind" size="md" />
+          <span class="flex shrink-0 items-center gap-1.5">
+            <ServiceIcon :service="b.service" size="md" />
+            <KindTile :kind="b.kind" size="md" />
+          </span>
           <span class="flex min-w-0 flex-[1_1_300px] flex-col">
             <span class="font-semibold text-slate-900">
               {{ name }} <span class="font-medium text-slate-600">— {{ detail }}</span>
@@ -144,7 +148,10 @@ const editor = (id: number) => href({ name: 'editor', id })
         <ul v-if="pending.length" class="m-0 list-none p-0">
           <li v-for="{ b, name, detail } in pending" :key="b.id" class="border-t border-slate-100">
             <a :href="editor(b.id)" class="bs-focus flex items-center gap-3 px-5 py-3 text-slate-800 hover:bg-slate-50">
-              <KindTile :kind="b.kind" />
+              <span class="flex shrink-0 items-center gap-1.5">
+                <ServiceIcon :service="b.service" />
+                <KindTile :kind="b.kind" />
+              </span>
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="truncate font-semibold">{{ name }}</span>
                 <span class="text-[13px] text-slate-500">
@@ -163,7 +170,10 @@ const editor = (id: number) => href({ name: 'editor', id })
         <ul v-if="latest.length" class="m-0 list-none p-0">
           <li v-for="{ b, name, detail } in latest" :key="b.id" class="border-t border-slate-100">
             <a :href="editor(b.id)" class="bs-focus flex items-center gap-3 px-5 py-3 text-slate-800 hover:bg-slate-50">
-              <KindTile :kind="b.kind" />
+              <span class="flex shrink-0 items-center gap-1.5">
+                <ServiceIcon :service="b.service" />
+                <KindTile :kind="b.kind" />
+              </span>
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="truncate font-semibold">{{ name }}</span>
                 <span class="text-[13px] text-slate-500">{{ detail }}</span>

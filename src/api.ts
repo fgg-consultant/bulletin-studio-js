@@ -23,6 +23,13 @@ export const letterhead = {
 }
 const CSRF = mount?.dataset.csrfToken ?? ''
 
+export interface Service {
+  name: string
+  /** une icône de l'admin Wagtail (`#icon-<icon>` dans son sprite) ; null quand le
+   *  service n'en a pas, ou un nom qui n'en désigne aucune */
+  icon: string | null
+}
+
 export interface BulletinMeta {
   id: number
   title: string
@@ -43,6 +50,8 @@ export interface BulletinMeta {
   /** l'image du produit (son image d'introduction, sa vignette dans le menu de
    *  climweb), une rendition carrée ; null s'il n'en a pas */
   productImage: string | null
+  /** le secteur du produit : son service principal, une « Service area » de climweb */
+  service: Service | null
   blockCount: number
   updatedAt: number | null
   live: boolean

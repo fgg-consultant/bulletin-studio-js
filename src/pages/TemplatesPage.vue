@@ -12,6 +12,7 @@ import { href } from '../router'
 import type { Kind } from '../types'
 import Breadcrumbs from '../components/studio/Breadcrumbs.vue'
 import KindTile from '../components/studio/KindTile.vue'
+import ServiceIcon from '../components/studio/ServiceIcon.vue'
 import StudioLayout from '../components/studio/StudioLayout.vue'
 
 onMounted(refresh)
@@ -76,7 +77,10 @@ const summaries = computed(() => new Map(all.value.map((tpl) => [tpl.id, summari
         :key="tpl.id"
         class="bs-card flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4"
       >
-        <KindTile :kind="tpl.kind" template size="md" :image="tpl.productImage" />
+        <span class="flex shrink-0 items-center gap-1.5">
+          <ServiceIcon :service="tpl.service" size="md" />
+          <KindTile :kind="tpl.kind" template size="md" :image="tpl.productImage" />
+        </span>
         <div class="flex min-w-0 flex-[1_1_340px] flex-col gap-0.5">
           <a :href="href({ name: 'template', id: tpl.id })" class="text-[15px] font-semibold text-slate-900 hover:text-sky-800 hover:underline">
             {{ tpl.title }}

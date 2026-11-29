@@ -28,7 +28,7 @@ let nextId = 1
 function meta(over: Partial<BulletinMeta> = {}): BulletinMeta {
   return {
     id: nextId++, title: 'Bulletin', kind: 'bulletin', isTemplate: false, date: '2026-11-08', validUntil: null,
-    cadence: 'daily', draftAt: null, parent: 1, parentTitle: 'Forecasts', productImage: null, blockCount: 0, updatedAt: 1000,
+    cadence: 'daily', draftAt: null, parent: 1, parentTitle: 'Forecasts', productImage: null, service: null, blockCount: 0, updatedAt: 1000,
     live: false, hasUnpublishedChanges: false, url: null, template: null, publishedAt: null, preparedAt: null,
     issueCount: 0, nextDraft: null, ...over,
   }
