@@ -40,6 +40,9 @@ export interface BulletinMeta {
   /** pk de la ProductPage hôte : les parutions d'un modèle la partagent */
   parent: number
   parentTitle: string
+  /** l'image du produit (son image d'introduction, sa vignette dans le menu de
+   *  climweb), une rendition carrée ; null s'il n'en a pas */
+  productImage: string | null
   blockCount: number
   updatedAt: number | null
   live: boolean

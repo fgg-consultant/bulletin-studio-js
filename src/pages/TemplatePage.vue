@@ -98,7 +98,7 @@ async function removeIssue(b: BulletinMeta) {
     <template v-else-if="tpl">
       <section aria-labelledby="bs-template-title" class="bs-card p-6">
         <div class="flex flex-wrap items-start gap-4">
-          <KindTile :kind="tpl.kind" template size="lg" />
+          <KindTile :kind="tpl.kind" template size="lg" :image="tpl.productImage" />
           <div class="min-w-0 flex-[1_1_380px]">
             <div class="mb-1.5 flex flex-wrap gap-1.5">
               <span class="bs-pill bg-amber-100 font-semibold! text-amber-800">{{ t('status.template') }}</span>
