@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import draggable from 'vuedraggable'
 import {
   Building2,
@@ -20,6 +20,7 @@ import { DEFAULT_BASEMAP } from '../basemaps'
 import { defaultBadges } from '../fields'
 import { t } from '../i18n'
 import { doc, ui, uid } from '../store'
+import FlashSettings from './FlashSettings.vue'
 import type { Block, BlockType } from '../types'
 
 interface PaletteItem {
@@ -150,69 +151,101 @@ function add(item: PaletteItem) {
     document.querySelector(`[data-id="${b.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
   )
 }
+
+/** un flash a des réglages (FlashSettings.vue), dans un onglet voisin de sa palette */
+const flash = computed(() => doc.kind === 'flash')
+const tab = ref<'content' | 'settings'>('content')
+const TABS = ['content', 'settings'] as const
 </script>
 
 <template>
-  <!-- plus étroite pour un flash : peu de blocs, et le texte du post a besoin de place -->
-  <aside
-    class="flex shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white"
-    :class="doc.kind === 'flash' ? 'w-56' : 'w-72'"
-  >
-    <div class="px-4 pt-5">
-      <h2 class="text-sm font-semibold text-slate-800">{{ t('sidebar.content') }}</h2>
-      <p class="mt-0.5 text-xs leading-relaxed text-slate-500">{{ t('sidebar.contentHint') }}</p>
+  <aside class="flex w-72 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
+    <div v-if="flash" role="tablist" class="flex shrink-0 gap-1 border-b border-slate-200 px-3">
+      <button
+        v-for="key in TABS"
+        :id="`bs-sidebar-tab-${key}`"
+        :key="key"
+        type="button"
+        role="tab"
+        :aria-selected="tab === key"
+        aria-controls="bs-sidebar-panel"
+        class="bs-focus -mb-px cursor-pointer border-b-2 px-3 pt-3 pb-2 text-sm font-semibold"
+        :class="tab === key ? 'border-sky-700 text-sky-800' : 'border-transparent text-slate-500 hover:text-slate-800'"
+        @click="tab = key"
+      >
+        {{ t(`sidebar.${key}`) }}
+      </button>
     </div>
-    <draggable
-      :list="palette"
-      :group="paletteGroup"
-      :clone="clone"
-      :sort="false"
-      item-key="key"
-      class="grid grid-cols-2 gap-2 p-4"
-    >
-      <template #item="{ element }">
-        <button
-          class="flex cursor-grab flex-col items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-3 hover:border-sky-500 hover:shadow-sm active:cursor-grabbing"
-          :class="element.key === 'header' && 'col-span-2'"
-          :data-block-type="element.type"
-          @click="add(element)"
-        >
-          <component :is="element.icon" :size="18" class="text-slate-500" />
-          <!-- centré : « City forecast (Table) » passe sur deux lignes -->
-          <span class="text-center text-xs leading-snug font-medium text-slate-700">{{ element.label }}</span>
-        </button>
-      </template>
-    </draggable>
 
-    <div class="px-4 pt-2">
-      <h2 class="text-sm font-semibold text-slate-800">{{ t('sidebar.layout') }}</h2>
-      <p class="mt-0.5 text-xs leading-relaxed text-slate-500">{{ t('sidebar.layoutHint') }}</p>
-    </div>
-    <draggable
-      :list="layouts"
-      :group="paletteGroup"
-      :clone="clone"
-      :sort="false"
-      item-key="key"
-      class="flex flex-col gap-2 p-4"
+    <FlashSettings
+      v-if="flash && tab === 'settings'"
+      id="bs-sidebar-panel"
+      role="tabpanel"
+      aria-labelledby="bs-sidebar-tab-settings"
+    />
+    <div
+      v-else
+      :id="flash ? 'bs-sidebar-panel' : undefined"
+      :role="flash ? 'tabpanel' : undefined"
+      :aria-labelledby="flash ? 'bs-sidebar-tab-content' : undefined"
     >
-      <template #item="{ element }">
-        <button
-          class="group w-full cursor-grab rounded-lg border border-slate-200 bg-white p-3 hover:border-sky-500 hover:shadow-sm active:cursor-grabbing"
-          :data-block-type="element.type"
-          @click="add(element)"
-        >
-          <div class="flex h-7 gap-1">
-            <div
-              v-for="(r, i) in element.ratios"
-              :key="i"
-              class="rounded-[3px] bg-slate-200 group-hover:bg-sky-200"
-              :style="{ flexGrow: r, flexBasis: 0 }"
-            />
-          </div>
-          <div class="mt-1.5 text-left text-xs font-medium text-slate-600">{{ element.label }}</div>
-        </button>
-      </template>
-    </draggable>
+      <div class="px-4 pt-5">
+        <!-- l'onglet d'un flash le dit déjà -->
+        <h2 v-if="!flash" class="text-sm font-semibold text-slate-800">{{ t('sidebar.content') }}</h2>
+        <p class="mt-0.5 text-xs leading-relaxed text-slate-500">{{ t('sidebar.contentHint') }}</p>
+      </div>
+      <draggable
+        :list="palette"
+        :group="paletteGroup"
+        :clone="clone"
+        :sort="false"
+        item-key="key"
+        class="grid grid-cols-2 gap-2 p-4"
+      >
+        <template #item="{ element }">
+          <button
+            class="flex cursor-grab flex-col items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-3 hover:border-sky-500 hover:shadow-sm active:cursor-grabbing"
+            :class="element.key === 'header' && 'col-span-2'"
+            :data-block-type="element.type"
+            @click="add(element)"
+          >
+            <component :is="element.icon" :size="18" class="text-slate-500" />
+            <!-- centré : « City forecast (Table) » passe sur deux lignes -->
+            <span class="text-center text-xs leading-snug font-medium text-slate-700">{{ element.label }}</span>
+          </button>
+        </template>
+      </draggable>
+
+      <div class="px-4 pt-2">
+        <h2 class="text-sm font-semibold text-slate-800">{{ t('sidebar.layout') }}</h2>
+        <p class="mt-0.5 text-xs leading-relaxed text-slate-500">{{ t('sidebar.layoutHint') }}</p>
+      </div>
+      <draggable
+        :list="layouts"
+        :group="paletteGroup"
+        :clone="clone"
+        :sort="false"
+        item-key="key"
+        class="flex flex-col gap-2 p-4"
+      >
+        <template #item="{ element }">
+          <button
+            class="group w-full cursor-grab rounded-lg border border-slate-200 bg-white p-3 hover:border-sky-500 hover:shadow-sm active:cursor-grabbing"
+            :data-block-type="element.type"
+            @click="add(element)"
+          >
+            <div class="flex h-7 gap-1">
+              <div
+                v-for="(r, i) in element.ratios"
+                :key="i"
+                class="rounded-[3px] bg-slate-200 group-hover:bg-sky-200"
+                :style="{ flexGrow: r, flexBasis: 0 }"
+              />
+            </div>
+            <div class="mt-1.5 text-left text-xs font-medium text-slate-600">{{ element.label }}</div>
+          </button>
+        </template>
+      </draggable>
+    </div>
   </aside>
 </template>

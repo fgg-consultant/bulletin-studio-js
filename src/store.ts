@@ -1,6 +1,7 @@
 import { computed, nextTick, reactive, watch } from 'vue'
 import * as api from './api'
 import { siteToday, type IssueDates } from './fields'
+import { DEFAULT_IDENTITY, identityOf, type FlashIdentity } from './identity'
 import { t } from './i18n'
 import { finishPrint, preparePrint } from './print'
 import { renderFlashHtml, renderHtml } from './render'
@@ -19,6 +20,8 @@ export interface BulletinDoc {
   caption: string
   /** un flash : l'image de sa dernière publication, null avant */
   share: FlashShare | null
+  /** un flash : l'identité de l'organisation sur son image (ses réglages) */
+  identity: FlashIdentity
   /** un modèle est un simple point de départ : jamais publié, jamais public */
   isTemplate: boolean
   /** le premier jour de la période du numéro : les cartes de prévision, la « date du
@@ -46,7 +49,8 @@ export interface BulletinDoc {
 }
 
 export const doc = reactive<BulletinDoc>({
-  id: null, title: '', kind: 'bulletin', blocks: [], caption: '', share: null, isTemplate: false,
+  id: null, title: '', kind: 'bulletin', blocks: [], caption: '', share: null, identity: { ...DEFAULT_IDENTITY },
+  isTemplate: false,
   date: null, validUntil: null, cadence: 'daily', draftAt: null, parent: null, parentTitle: '',
   template: null, issueCount: 0, backgrounds: [], live: false, hasUnpublishedChanges: false, publishedAt: null, url: null,
 })
@@ -82,7 +86,9 @@ function payload(): api.BulletinPayload {
   const flash = doc.kind === 'flash'
   return {
     title: doc.title,
-    doc: flash ? { blocks: doc.blocks, caption: doc.caption, share: doc.share } : { blocks: doc.blocks },
+    doc: flash
+      ? { blocks: doc.blocks, caption: doc.caption, share: doc.share, identity: doc.identity }
+      : { blocks: doc.blocks },
     // rendu à chaque enregistrement, donc juste avant de publier : {published} est
     // le jour de la publication
     html: flash
@@ -112,6 +118,7 @@ function apply(b: api.BulletinFull | api.BulletinMeta, stored?: api.StoredDoc) {
     doc.blocks = stored.blocks ?? []
     doc.caption = stored.caption ?? ''
     doc.share = stored.share ?? null
+    doc.identity = identityOf(stored.identity)
   }
   doc.isTemplate = b.isTemplate
   doc.date = b.date

@@ -2,9 +2,12 @@
 /** Le visuel d'un flash média : un carré, l'image exportée telle quelle (share.ts).
  *
  *  En haut, l'identité de l'organisation (réglages climweb > Organisation), petite : le
- *  logo et le drapeau, le nom à défaut de logo ; au pied le site : une image transférée de groupe en groupe doit dire d'où elle vient.
- *  Ni l'une ni l'autre n'est dans le document, comme l'en-tête du PDF : un changement
- *  des réglages vaut pour tous les flashs exportés ensuite.
+ *  logo et le drapeau, le nom à défaut de logo ; au pied le site : une image transférée
+ *  de groupe en groupe doit dire d'où elle vient. Ni l'une ni l'autre n'est dans le
+ *  document, comme l'en-tête du PDF : un changement des réglages vaut pour tous les
+ *  flashs exportés ensuite. Le document garde seulement ce qu'il en montre, et où
+ *  (FlashSettings.vue) : sur une barre, blanche, sombre sous un logo clair, ou posés sur
+ *  l'image, qui prend alors le carré entier.
  *
  *  Une carte ou une image fait le fond : la première remplie prend tout le carré sous la
  *  barre blanche de l'identité, et le reste se pose dessus — le pied sur fond
@@ -15,6 +18,7 @@ import draggable from 'vuedraggable'
 import { Megaphone, TriangleAlert } from 'lucide-vue-next'
 import { letterhead } from '../api'
 import { basemapCredits } from '../basemaps'
+import { shownIdentity } from '../identity'
 import { t } from '../i18n'
 import { FLASH_CSS, FLASH_PIXELS } from '../share'
 import { doc, ui } from '../store'
@@ -34,7 +38,10 @@ const basemaps = (blocks: Block[]): string[] =>
 /** un fond de carte exige son crédit, sur l'image même : la carte n'y a pas le sien */
 const credit = computed(() => basemapCredits(basemaps(doc.blocks)).join(' · '))
 
-const identity = computed(() => !!(letterhead.logo || letterhead.flag || letterhead.text))
+const identity = computed(() => !!(letterhead.logo || letterhead.logoLight || letterhead.flag || letterhead.text))
+/** ce que l'identité montre, selon les réglages du flash */
+const shown = computed(() => shownIdentity(doc.identity, letterhead))
+const overlay = computed(() => shown.value.any && doc.identity.placement === 'overlay')
 
 /** Le fond, lu dans le DOM plutôt que dans le document : une carte de prévision de
  *  modèle n'est qu'un aperçu que son bloc charge, et un bloc encore vide (son invite)
@@ -90,15 +97,26 @@ onBeforeUnmount(() => {
     <div class="mx-auto my-10 flex w-fit flex-col items-center gap-3 px-6">
       <div
         class="bs-flash"
-        :class="{ 'bs-flash-full': full }"
+        :class="{ 'bs-flash-full': full, 'bs-flash-overlaid': overlay }"
         data-flash-card
         :style="{ width: `${FLASH_CSS}px`, height: `${FLASH_CSS}px` }"
       >
-        <div v-if="identity" class="bs-flash-top" :title="t('flash.identity')">
-          <img v-if="letterhead.logo" :src="letterhead.logo" alt="" class="bs-flash-logo" />
+        <div
+          v-if="shown.any"
+          class="bs-flash-top"
+          :class="overlay ? 'bs-flash-top-overlay' : shown.light && 'bs-flash-top-dark'"
+          :title="t('flash.identity')"
+        >
+          <img
+            v-if="shown.logo"
+            :src="shown.logo"
+            alt=""
+            class="bs-flash-logo"
+            :class="shown.light ? 'bs-flash-logo-light' : 'bs-flash-logo-dark'"
+          />
           <!-- le nom seulement sans logo : un logo porte déjà le sien -->
-          <p v-if="letterhead.text && !letterhead.logo" class="bs-flash-org">{{ letterhead.text }}</p>
-          <img v-if="letterhead.flag" :src="letterhead.flag" alt="" class="bs-flash-flag" />
+          <p v-if="shown.name" class="bs-flash-org">{{ shown.name }}</p>
+          <img v-if="shown.flag" :src="shown.flag" alt="" class="bs-flash-flag" />
         </div>
 
         <div ref="body" class="bs-flash-body">

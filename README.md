@@ -151,7 +151,8 @@ prévision là où forecastmanager est installé. Le document garde, à côté d
 post) et `share` (l'image de la dernière publication).
 
 - `FlashCanvas.vue` montre le document en carré de 540 px : l'identité de l'organisation,
-  petite, sur une barre blanche en haut, le site et le crédit du fond de carte au pied — une
+  petite, en haut, sur une barre ou posée sur l'image, son logo foncé ou clair, avec ou
+  sans drapeau (les réglages du flash, `FlashSettings.vue`, gardés dans `doc.identity`), le site et le crédit du fond de carte au pied — une
   image transférée de groupe en groupe doit dire d'où elle vient. La première carte ou
   image remplie (carte de prévision comprise) fait le fond de tout le carré sous la
   barre, sans légende ; le reste se pose dessus, le pied sur fond transparent, les blocs
@@ -219,7 +220,9 @@ src/
     Editor.vue              coquille de l'éditeur (en-têtes + sidebar + canvas)
     EditorHeader.vue        où l'on est, enregistrement, aperçus, publier
     EditorContext.vue       ce qu'on modifie : période et état d'un numéro, réglages d'un modèle
-    Sidebar.vue             palette de blocs (clic = ajout à la fin, drag = dépôt ciblé)
+    Sidebar.vue             palette de blocs (clic = ajout à la fin, drag = dépôt ciblé) ;
+                            pour un flash, un onglet Réglages à côté
+    FlashSettings.vue       les réglages d'un flash : son logo, son drapeau, où ils se posent
     Canvas.vue              la page en construction
     FlashCanvas.vue         le carré d'un flash réseaux sociaux
     FlashPanel.vue          le texte du post et le partage d'un flash

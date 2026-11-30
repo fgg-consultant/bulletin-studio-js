@@ -417,6 +417,43 @@ select.bs-input {
   color: #64748b;
 }
 
+/* sous un logo clair, la barre est sombre (réglages du flash) */
+.bs-flash-top-dark {
+  border-color: #0f172a;
+  background: #0f172a;
+}
+/* posés sur l'image (réglages du flash) : plus de barre, l'image prend le carré entier.
+   Un halo détache le logo du fond, clair autour d'un logo foncé, sombre autour d'un
+   clair ; les blocs du haut descendent sous eux */
+.bs-flash-top-overlay {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 3;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.bs-flash-top-overlay .bs-flash-logo-dark {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px rgb(255 255 255 / 0.85));
+}
+.bs-flash-top-overlay .bs-flash-logo-light {
+  filter: drop-shadow(0 0 1px rgb(2 8 23 / 0.6)) drop-shadow(0 0 4px rgb(2 8 23 / 0.5));
+}
+.bs-flash-top-overlay .bs-flash-org {
+  text-shadow:
+    0 0 2px #fff,
+    0 0 4px #fff,
+    0 0 8px rgb(255 255 255 / 0.8);
+}
+.bs-flash-overlaid .bs-flash-body {
+  padding-top: 30px;
+}
+.bs-flash-overlaid.bs-flash-full .bs-flash-body {
+  padding-top: 38px;
+}
+
 /* le bandeau, bord à bord et resserré : sur un carré, chaque ligne compte */
 .bs-flash-blocks > [data-block-type='header'] {
   padding: 0;

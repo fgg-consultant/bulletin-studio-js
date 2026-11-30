@@ -1,5 +1,6 @@
 /** Client du store climweb. La page django hôte fournit les urls et le jeton CSRF
  *  par attributs data sur le point de montage. */
+import type { FlashIdentity } from './identity'
 import type { Block, Cadence, CitiesBlock, CityForecastRow, FlashShare, Kind } from './types'
 
 const mount = document.getElementById('bulletin-studio-app')
@@ -36,6 +37,8 @@ function socialAccounts(json: string | undefined): SocialAccount[] {
  *  ses comptes sur les réseaux */
 export const letterhead = {
   logo: mount?.dataset.letterheadLogo ?? '',
+  /** un logo clair, pour un fond sombre : celui du pied de page de climweb */
+  logoLight: mount?.dataset.letterheadLogoLight ?? '',
   flag: mount?.dataset.letterheadFlag ?? '',
   text: mount?.dataset.letterheadText ?? '',
   social: socialAccounts(mount?.dataset.letterheadSocial),
@@ -102,6 +105,8 @@ export interface StoredDoc {
   blocks?: Block[]
   caption?: string
   share?: FlashShare | null
+  /** un flash : son logo, son drapeau, et où ils se posent */
+  identity?: Partial<FlashIdentity>
 }
 
 export interface BulletinFull extends BulletinMeta {
