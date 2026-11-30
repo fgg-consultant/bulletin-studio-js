@@ -37,6 +37,8 @@ export interface BulletinDoc {
   template: { id: number; title: string } | null
   /** un modèle : combien de numéros en sont issus */
   issueCount: number
+  /** les photos de son service et de son produit, que l'en-tête peut prendre en fond */
+  backgrounds: api.HeaderBackground[]
   live: boolean
   hasUnpublishedChanges: boolean
   publishedAt: number | null
@@ -46,7 +48,7 @@ export interface BulletinDoc {
 export const doc = reactive<BulletinDoc>({
   id: null, title: '', kind: 'bulletin', blocks: [], caption: '', share: null, isTemplate: false,
   date: null, validUntil: null, cadence: 'daily', draftAt: null, parent: null, parentTitle: '',
-  template: null, issueCount: 0, live: false, hasUnpublishedChanges: false, publishedAt: null, url: null,
+  template: null, issueCount: 0, backgrounds: [], live: false, hasUnpublishedChanges: false, publishedAt: null, url: null,
 })
 
 /** une publication faite sans modèle : son jour est à elle, l'auteur le choisit. Celui
@@ -179,6 +181,7 @@ export async function openBulletin(id: number): Promise<boolean> {
   try {
     const b = await api.read(id)
     apply(b, b.doc ?? {})
+    doc.backgrounds = b.backgrounds ?? []
     ui.selectedId = null
     ui.hoverId = null
     ui.error = null

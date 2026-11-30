@@ -251,6 +251,40 @@
   }
 }
 
+/* ---- un en-tête sur une photo ----
+   Non scopé : l'éditeur la montre aussi. La photo du service ou du produit sous la
+   couleur de l'en-tête, qui devient un voile : épais du côté du texte, il laisse voir
+   la photo de l'autre. Un masque plutôt qu'un dégradé de la couleur, qui n'est connue
+   que du style en ligne ; sans masque (un vieux navigateur), le voile est uni, et le
+   texte lisible quand même. */
+.bs-header-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.bs-header-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+.bs-header-photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: inherit;
+  --bs-veil: linear-gradient(to right, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.72) 55%, rgb(0 0 0 / 0.4));
+  -webkit-mask-image: var(--bs-veil);
+  mask-image: var(--bs-veil);
+}
+.bs-header-photo:dir(rtl)::before {
+  --bs-veil: linear-gradient(to left, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.72) 55%, rgb(0 0 0 / 0.4));
+}
+
 /* ---- cartes ----
    Non scopées : la carte et sa légende s'affichent aussi dans l'éditeur, qui
    n'a pas le conteneur `.bs-doc`. */

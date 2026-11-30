@@ -75,12 +75,17 @@ Le document est un arbre de blocs (`src/types.ts`) :
 
 ```
 { title, blocks: Block[] }
-Block = header { eyebrow, title, subtitle, badges[], bg }
+Block = header { eyebrow, title, subtitle, badges[], bg, image: { id, src } | null }
       | text (état Lexical sérialisé) | image | button | divider | spacer
       | table { header, rows: string[][] } | date { date ISO, align }
       | columns { ratios, columns: Block[][] }   // pas de colonnes imbriquées
 ```
 
+- L'en-tête d'un bulletin peut se poser sur une photo, sous sa couleur devenue un voile
+  (épais du côté du texte) : la bannière de la page de son service dans climweb, ou
+  l'image de son produit, que le serveur propose à l'ouverture (`backgrounds`) quand
+  elles sont assez grandes. Pas dans un flash, dont le fond est déjà une carte ou une
+  image.
 - Enregistrement dans climweb (`src/store.ts` → `src/api.ts`), en brouillon Wagtail ;
   publier est une action explicite.
 - Chaque enregistrement envoie **le document et son rendu HTML** (`src/render.ts`) :

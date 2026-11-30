@@ -56,6 +56,7 @@ const header = (title = '', badges = true): HeaderBlock => ({
   subtitle: '',
   badges: badges ? defaultBadges(uid) : [],
   bg: '#175243',
+  image: null,
 })
 const cols = (ratios: number[], fill: (() => Block)[][]): Block => ({
   id: uid(),

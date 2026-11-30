@@ -62,7 +62,9 @@ function block(b: Block, ctx: RenderContext): string {
         .map((x) => `<span class="bs-badge">${esc(fill(x.text, ctx))}</span>`)
         .join('')
       return [
-        `<div class="bs-header ${isDark(b.bg) ? 'bs-header-dark' : 'bs-header-light'}" style="background-color:${esc(b.bg)}">`,
+        `<div class="bs-header ${isDark(b.bg) ? 'bs-header-dark' : 'bs-header-light'}${b.image ? ' bs-header-photo' : ''}" style="background-color:${esc(b.bg)}">`,
+        // décorative : le titre dit ce qu'il y a à dire
+        b.image ? `<img class="bs-header-image" src="${esc(b.image.src)}" alt="">` : '',
         b.eyebrow.trim() ? `<span class="bs-eyebrow">${esc(fill(b.eyebrow, ctx))}</span>` : '',
         b.title.trim() ? `<h1 class="bs-header-title">${esc(fill(b.title, ctx))}</h1>` : '',
         b.subtitle.trim() ? `<p class="bs-header-sub">${esc(fill(b.subtitle, ctx))}</p>` : '',

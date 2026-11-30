@@ -45,6 +45,7 @@ const content: PaletteItem[] = [
       subtitle: '',
       badges: defaultBadges(uid),
       bg: '#175243',
+      image: null,
     }),
   },
   { key: 'heading', label: t('sidebar.heading'), type: 'text', icon: Heading1, create: () => ({ id: uid(), type: 'text', preset: 'heading', state: null }) },

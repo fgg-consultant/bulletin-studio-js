@@ -326,6 +326,10 @@ const en = {
     badge: 'Badge',
     background: 'Background',
     customColor: 'Custom background colour',
+    /** une photo en fond de l'en-tête, sous sa couleur */
+    photo: 'Photo',
+    noPhoto: 'No photo',
+    photoOf: { service: 'Banner of the service {name}', product: 'Image of the product {name}' },
     insertDate: 'Insert a date',
     fieldsHint: 'Place the cursor in a text of the banner, then pick a date',
   },

@@ -108,6 +108,23 @@ export interface BulletinFull extends BulletinMeta {
   doc: StoredDoc
 }
 
+/** une photo sur laquelle l'en-tête peut se poser : la bannière de la page du service
+ *  (la rubrique Services de climweb), l'image du produit ; assez grande pour le
+ *  traverser */
+export interface HeaderBackground {
+  source: 'service' | 'product'
+  /** le nom du service, ou le titre du produit */
+  name: string
+  /** l'image de la bibliothèque wagtail, et son rendu */
+  id: number
+  src: string
+}
+
+/** une page telle que l'éditeur l'ouvre : avec ce qu'il propose */
+export interface BulletinOpened extends BulletinFull {
+  backgrounds: HeaderBackground[]
+}
+
 export interface ProductPage {
   id: number
   title: string
@@ -149,7 +166,7 @@ export const listProductPages = () => call<ProductPage[]>(PRODUCT_PAGES)
 
 export const list = () => call<BulletinMeta[]>(API)
 
-export const read = (id: number) => call<BulletinFull>(`${API}${id}/`)
+export const read = (id: number) => call<BulletinOpened>(`${API}${id}/`)
 
 export const create = (payload: BulletinPayload) =>
   call<BulletinFull>(API, { method: 'POST', body: JSON.stringify(payload) })

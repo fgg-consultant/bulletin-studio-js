@@ -63,7 +63,16 @@ export interface HeaderBlock {
   title: string
   subtitle: string
   badges: HeaderBadge[]
+  /** sa couleur ; sous une photo, le voile qui garde le texte lisible */
   bg: string
+  /** une photo en fond, celle du service ou du produit (le rendu wagtail : son url
+   *  reste valable dans le html publié) ; null : la couleur seule */
+  image: HeaderImage | null
+}
+
+export interface HeaderImage {
+  id: number
+  src: string
 }
 
 export interface TextBlock {

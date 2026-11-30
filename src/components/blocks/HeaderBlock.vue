@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CalendarPlus, Plus, X } from 'lucide-vue-next'
+import { Ban, CalendarPlus, Plus, X } from 'lucide-vue-next'
 import { isDark } from '../../colors'
 import { FIELDS, fieldLabel, type Field } from '../../fields'
 import { t } from '../../i18n'
@@ -18,6 +18,13 @@ const swatches = ['#175243', '#0c4a6e', '#1e293b', '#7f1d1d', '#b45309', '#f1f5f
 
 const dark = computed(() => isDark(props.block.bg))
 
+/** La photo du service ou du produit, sous la couleur, qui devient un voile : celles
+ *  qu'offre la page, et celle du bloc si elle n'en est plus (le modèle d'un autre
+ *  produit, une bannière changée depuis), qu'on puisse l'enlever. Pas dans un flash,
+ *  dont le fond est déjà une carte ou une image. */
+const photos = computed(() => (doc.kind === 'bulletin' ? doc.backgrounds : []))
+const canPhoto = computed(() => doc.kind === 'bulletin' && (photos.value.length > 0 || !!props.block.image))
+
 // une date s'insère là où est le curseur, dans l'un des textes de l'en-tête : les
 // boutons ne prennent pas le focus (mousedown.prevent), le texte le garde
 const inField = ref(false)
@@ -32,11 +39,12 @@ function insert(field: Field) {
 <template>
   <div
     class="bs-header rounded-lg px-8 py-9 transition-colors"
-    :class="dark ? 'text-white' : 'text-slate-900'"
+    :class="[dark ? 'text-white' : 'text-slate-900', block.image && 'bs-header-photo']"
     :style="{ backgroundColor: block.bg }"
     @focusin="track"
     @focusout="track"
   >
+    <img v-if="block.image" :src="block.image.src" alt="" class="bs-header-image" />
     <div class="flex items-center gap-3">
       <span class="h-px w-8 shrink-0" :class="dark ? 'bg-white/60' : 'bg-slate-500'" />
       <FieldText
@@ -116,7 +124,7 @@ function insert(field: Field) {
       <button
         v-for="c in swatches"
         :key="c"
-        class="size-5 rounded-full border border-slate-300"
+        class="size-5 rounded-full border border-slate-300 p-0"
         :class="block.bg === c && 'ring-2 ring-sky-600 ring-offset-1'"
         :style="{ backgroundColor: c }"
         :title="c"
@@ -128,6 +136,32 @@ function insert(field: Field) {
         :aria-label="t('header.customColor')"
         class="size-6 cursor-pointer rounded border border-slate-300"
       />
+    </div>
+
+    <div v-if="selected && canPhoto" class="mt-2 flex w-fit items-center gap-2 rounded-lg bg-white/95 p-2 shadow" @click.stop>
+      <span class="px-1 text-xs font-medium text-slate-600">{{ t('header.photo') }}</span>
+      <button
+        class="flex h-7 w-11 items-center justify-center rounded border border-slate-300 bg-white p-0 text-slate-500 hover:text-slate-800"
+        :class="!block.image && 'ring-2 ring-sky-600 ring-offset-1'"
+        :aria-pressed="!block.image"
+        :aria-label="t('header.noPhoto')"
+        :title="t('header.noPhoto')"
+        @click="block.image = null"
+      >
+        <Ban :size="14" />
+      </button>
+      <button
+        v-for="p in photos"
+        :key="p.id"
+        class="h-7 w-11 overflow-hidden rounded border border-slate-300 p-0"
+        :class="block.image?.id === p.id && 'ring-2 ring-sky-600 ring-offset-1'"
+        :aria-pressed="block.image?.id === p.id"
+        :aria-label="t(`header.photoOf.${p.source}`, { name: p.name })"
+        :title="t(`header.photoOf.${p.source}`, { name: p.name })"
+        @click="block.image = { id: p.id, src: p.src }"
+      >
+        <img :src="p.src" alt="" class="size-full object-cover" />
+      </button>
     </div>
   </div>
 </template>
