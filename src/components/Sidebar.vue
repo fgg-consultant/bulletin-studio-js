@@ -176,7 +176,8 @@ function add(item: PaletteItem) {
           @click="add(element)"
         >
           <component :is="element.icon" :size="18" class="text-slate-500" />
-          <span class="text-xs font-medium text-slate-700">{{ element.label }}</span>
+          <!-- centré : « City forecast (Table) » passe sur deux lignes -->
+          <span class="text-center text-xs leading-snug font-medium text-slate-700">{{ element.label }}</span>
         </button>
       </template>
     </draggable>
