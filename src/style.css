@@ -65,12 +65,55 @@ body,
 .bs-card {
   @apply rounded-xl border border-slate-200 bg-white;
 }
+/* la page Modèles par service : un trait descend de la pastille du service (size-12,
+   son centre à 24 px) et mène à chacun de ses modèles, en coude au dernier */
+.bs-tree {
+  @apply m-0 ms-[23px] mt-2.5 flex list-none flex-col gap-2.5 p-0 ps-6;
+}
+.bs-tree > li {
+  position: relative;
+}
+.bs-tree > li::before,
+.bs-tree > li::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -1.5rem;
+  box-sizing: border-box;
+  border: 0 solid;
+  @apply border-slate-300;
+}
+/* du haut de l'intervalle au-dessus (la marge, sous la pastille, pour le premier) */
+.bs-tree > li::before {
+  top: -0.625rem;
+  bottom: 0;
+  border-inline-start-width: 2px;
+}
+.bs-tree > li::after {
+  top: 50%;
+  width: 1.5rem;
+  border-top-width: 2px;
+}
+.bs-tree > li:last-child::before {
+  bottom: auto;
+  width: 1.5rem;
+  height: calc(50% + 0.625rem + 2px);
+  border-bottom-width: 2px;
+  border-end-start-radius: 0.75rem;
+}
+.bs-tree > li:last-child::after {
+  display: none;
+}
 /* les champs des pages et de la fenêtre « Nouvelle publication » : wagtail dessine ses
    propres select et input, plus hauts et plus spécifiques qu'une classe. Le début se
    règle par --bs-input-start (la place d'une icône), aucun utilitaire ne passerait */
 .bs-input {
   @apply min-h-10! w-full rounded-lg! border! border-slate-300! bg-white! py-0! pe-2.5! text-sm! text-slate-800!;
   padding-inline-start: var(--bs-input-start, 0.625rem) !important;
+}
+/* la flèche que wagtail dessine au bout d'un select (de 18 à 30 px du bord) : le texte
+   s'arrête avant */
+select.bs-input {
+  padding-inline-end: 2.25rem !important;
 }
 .bs-input:focus-visible {
   @apply outline-2 outline-sky-600;

@@ -1,25 +1,34 @@
 <script setup lang="ts">
 /** Les modèles : chacun avec son rythme, ses brouillons automatiques, son produit, ses
- *  numéros, et de quoi en faire un nouveau. */
-import { computed, onMounted, ref } from 'vue'
-import { ChevronRight, Clock, LayoutTemplate, Plus } from 'lucide-vue-next'
-import type { BulletinMeta } from '../api'
-import { describe, issuesOf, schedule, statusOf, templatesOf } from '../catalog'
-import { formatDayOf, t } from '../i18n'
+ *  numéros, et de quoi en faire un nouveau.
+ *
+ *  Deux affichages : par service d'abord (l'arbre, le défaut), chaque secteur nommé une
+ *  fois au-dessus de ses modèles ; ou une liste triée par date de création, de dernière
+ *  modification, par nom, par type ou par service. Le choix vit dans l'adresse, comme
+ *  les filtres des publications : en revenant d'un modèle, on retrouve la page telle
+ *  qu'on l'a laissée. */
+import { computed, onMounted } from 'vue'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, LayoutTemplate, List, ListTree, Plus, Shapes } from 'lucide-vue-next'
+import { bySector, readTemplateView, SORT_DIR, sortTemplates, templatesOf, writeTemplateView, type TemplateSort, type TemplateView } from '../catalog'
+import { t } from '../i18n'
 import { library, refresh } from '../library'
-import { openNewPublication } from '../newPublication'
-import { href } from '../router'
-import type { Kind } from '../types'
+import { href, replace } from '../router'
 import Breadcrumbs from '../components/studio/Breadcrumbs.vue'
-import KindTile from '../components/studio/KindTile.vue'
 import ServiceIcon from '../components/studio/ServiceIcon.vue'
 import StudioLayout from '../components/studio/StudioLayout.vue'
+import TemplateRow from '../components/studio/TemplateRow.vue'
+
+const props = defineProps<{ query?: Record<string, string> }>()
 
 onMounted(refresh)
 
-const filter = ref<'all' | Kind>('all')
+const view = computed(() => readTemplateView(props.query))
+function set(patch: Partial<TemplateView>) {
+  replace({ name: 'templates', query: writeTemplateView({ ...view.value, ...patch }) })
+}
+
 const all = computed(() => templatesOf(library.items))
-const shown = computed(() => all.value.filter((tpl) => filter.value === 'all' || tpl.kind === filter.value))
+const shown = computed(() => all.value.filter((tpl) => view.value.kind === 'all' || tpl.kind === view.value.kind))
 const filters = computed(() =>
   (['all', 'bulletin', 'flash'] as const).map((key) => ({
     key,
@@ -28,18 +37,33 @@ const filters = computed(() =>
   })),
 )
 
-/** « 31 numéros », et le dernier : « N° 31 · 1–10 nov. 2026, publié le 1 nov. » */
-function summarize(tpl: BulletinMeta) {
-  const list = issuesOf(library.items, tpl.id)
-  const last = list[0]
-  const count = t(tpl.kind === 'flash' ? 'count.flashes' : 'count.issues', { count: list.length })
-  if (!last) return { count, last: t('templates.noIssue') }
-  const state = statusOf(last)
-  const when =
-    state === 'draft' ? t(last.preparedAt ? 'templates.autoDraft' : 'templates.draft') : t('templates.publishedOn', { date: formatDayOf(last.publishedAt ?? 0) })
-  return { count, last: t('templates.last', { issue: describe(last).detail, state: when }) }
+const views = [
+  { key: 'tree', label: t('templates.byService'), icon: ListTree },
+  { key: 'list', label: t('templates.asList'), icon: List },
+] as const
+
+const sectors = computed(() => bySector(shown.value))
+const sorted = computed(() => sortTemplates(shown.value, view.value.sort, view.value.dir))
+
+const SORTS: TemplateSort[] = ['updated', 'created', 'name', 'kind', 'service']
+/** un autre tri reprend son sens naturel : du plus récent, de A à Z */
+const sort = computed({
+  get: () => view.value.sort,
+  set: (sort: TemplateSort) => set({ sort, dir: SORT_DIR[sort] }),
+})
+const ORDERS: Record<TemplateSort, [asc: string, desc: string]> = {
+  created: ['oldest', 'newest'],
+  updated: ['oldest', 'newest'],
+  name: ['az', 'za'],
+  kind: ['bulletinsFirst', 'flashesFirst'],
+  service: ['az', 'za'],
 }
-const summaries = computed(() => new Map(all.value.map((tpl) => [tpl.id, summarize(tpl)])))
+const order = computed(() => {
+  const label = t(`templates.order.${ORDERS[view.value.sort][view.value.dir === 'asc' ? 0 : 1]}`)
+  return t('templates.reverse', { order: label })
+})
+/** la date selon laquelle la liste est triée, dite sur chaque ligne */
+const dated = computed(() => (view.value.sort === 'created' || view.value.sort === 'updated' ? view.value.sort : null))
 </script>
 
 <template>
@@ -57,67 +81,90 @@ const summaries = computed(() => new Map(all.value.map((tpl) => [tpl.id, summari
       </a>
     </div>
 
-    <div v-if="all.length" role="group" :aria-label="t('filters.byType')" class="flex flex-wrap gap-2">
-      <button
-        v-for="f in filters"
-        :key="f.key"
-        type="button"
-        :aria-pressed="filter === f.key"
-        class="bs-focus min-h-9 cursor-pointer rounded-full border px-3.5 font-medium"
-        :class="filter === f.key ? 'border-sky-700 bg-sky-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
-        @click="filter = f.key"
-      >
-        {{ f.label }} <span class="opacity-75">{{ f.count }}</span>
-      </button>
+    <div v-if="all.length" class="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div role="group" :aria-label="t('filters.byType')" class="flex flex-wrap gap-2">
+        <button
+          v-for="f in filters"
+          :key="f.key"
+          type="button"
+          :aria-pressed="view.kind === f.key"
+          class="bs-focus min-h-9 cursor-pointer rounded-full border px-3.5 font-medium"
+          :class="view.kind === f.key ? 'border-sky-700 bg-sky-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+          @click="set({ kind: f.key })"
+        >
+          {{ f.label }} <span class="opacity-75">{{ f.count }}</span>
+        </button>
+      </div>
+
+      <!-- à droite, même passé à la ligne -->
+      <div class="ms-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-3">
+        <div v-if="view.view === 'list'" class="flex items-center gap-1">
+          <label class="flex items-center gap-2 text-slate-600">
+            {{ t('templates.sortBy') }}
+            <select v-model="sort" class="bs-input w-auto! shrink-0">
+              <option v-for="key in SORTS" :key="key" :value="key">{{ t(`templates.sort.${key}`) }}</option>
+            </select>
+          </label>
+          <!-- l'infobulle est celle de l'admin wagtail (son contrôleur stimulus) -->
+          <button
+            type="button"
+            class="bs-btn bs-btn-icon"
+            :aria-label="order"
+            data-controller="w-tooltip"
+            :data-w-tooltip-content-value="order"
+            @click="set({ dir: view.dir === 'asc' ? 'desc' : 'asc' })"
+          >
+            <ArrowUpNarrowWide v-if="view.dir === 'asc'" :size="18" aria-hidden="true" />
+            <ArrowDownWideNarrow v-else :size="18" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div role="group" :aria-label="t('templates.display')" class="flex rounded-[9px] bg-slate-100 p-[3px]">
+          <button
+            v-for="v in views"
+            :key="v.key"
+            type="button"
+            :aria-pressed="view.view === v.key"
+            :aria-label="v.label"
+            data-controller="w-tooltip"
+            :data-w-tooltip-content-value="v.label"
+            class="bs-focus flex size-8 cursor-pointer items-center justify-center rounded-[7px] p-0"
+            :class="view.view === v.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'"
+            @click="set({ view: v.key })"
+          >
+            <component :is="v.icon" :size="17" class="rtl:-scale-x-100" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </div>
 
-    <ul v-if="shown.length" class="m-0 flex list-none flex-col gap-2.5 p-0">
-      <li
-        v-for="tpl in shown"
-        :key="tpl.id"
-        class="bs-card flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4"
-      >
-        <span class="flex shrink-0 items-center gap-1.5">
-          <ServiceIcon :service="tpl.service" size="md" />
-          <KindTile :kind="tpl.kind" template size="md" :image="tpl.productImage" />
-        </span>
-        <div class="flex min-w-0 flex-[1_1_340px] flex-col gap-0.5">
-          <a :href="href({ name: 'template', id: tpl.id })" class="text-[15px] font-semibold text-slate-900 hover:text-sky-800 hover:underline">
-            {{ tpl.title }}
-          </a>
-          <span class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-500">
-            <span class="font-medium" :class="tpl.kind === 'flash' ? 'text-violet-700' : 'text-sky-700'">
-              {{ t(`kind.${tpl.kind}`) }}
+    <template v-if="shown.length">
+      <div v-if="view.view === 'tree'" class="flex flex-col gap-7">
+        <section v-for="(s, i) in sectors" :key="s.service?.name ?? ''" :aria-labelledby="`bs-sector-${i}`">
+          <h2 :id="`bs-sector-${i}`" class="m-0 flex items-center gap-3 text-base font-semibold text-slate-900">
+            <span aria-hidden="true" class="contents">
+              <ServiceIcon v-if="s.service" :service="s.service" size="lg" />
+              <span v-else class="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-slate-300 text-slate-400">
+                <Shapes :size="20" />
+              </span>
             </span>
-            <span>{{ tpl.kind === 'flash' ? t('schedule.onDemand') : t(`cadence.${tpl.cadence}`) }}</span>
-            <span class="flex items-center gap-1">
-              <Clock :size="13" aria-hidden="true" />
-              {{ schedule(tpl) ? t('templates.draftSchedule', { schedule: schedule(tpl)! }) : t('schedule.none') }}
-            </span>
-            <span>{{ t('templates.product', { title: tpl.parentTitle }) }}</span>
-          </span>
-        </div>
-        <a :href="href({ name: 'template', id: tpl.id })" class="flex min-w-0 flex-[0_1_240px] flex-col text-slate-800 hover:text-sky-800">
-          <span class="font-semibold">{{ summaries.get(tpl.id)?.count }}</span>
-          <span class="truncate text-[13px] text-slate-500">{{ summaries.get(tpl.id)?.last }}</span>
-        </a>
-        <button
-          type="button"
-          class="bs-btn bs-btn-secondary text-sky-700!"
-          @click="openNewPublication({ kind: tpl.kind, templateId: tpl.id })"
-        >
-          <Plus :size="15" aria-hidden="true" />
-          {{ t(tpl.kind === 'flash' ? 'templates.newFlash' : 'templates.newIssue') }}
-        </button>
-        <a
-          :href="href({ name: 'template', id: tpl.id })"
-          :aria-label="t('templates.open', { title: tpl.title })"
-          class="bs-btn bs-btn-icon"
-        >
-          <ChevronRight :size="18" class="rtl:rotate-180" aria-hidden="true" />
-        </a>
-      </li>
-    </ul>
+            {{ s.service?.name ?? t('templates.noService') }}
+            <span class="text-sm font-normal text-slate-500">{{ t('count.templates', { count: s.templates.length }) }}</span>
+          </h2>
+          <ul class="bs-tree">
+            <li v-for="tpl in s.templates" :key="tpl.id">
+              <TemplateRow :tpl="tpl" :sector="false" />
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <ul v-else class="m-0 flex list-none flex-col gap-2.5 p-0">
+        <li v-for="tpl in sorted" :key="tpl.id">
+          <TemplateRow :tpl="tpl" :date="dated" />
+        </li>
+      </ul>
+    </template>
 
     <div
       v-else-if="library.loaded && !all.length"

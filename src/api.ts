@@ -47,6 +47,8 @@ export interface Service {
   /** une icône de l'admin Wagtail (`#icon-<icon>` dans son sprite) ; null quand le
    *  service n'en a pas, ou un nom qui n'en désigne aucune */
   icon: string | null
+  /** l'ordre des services du site, celui de ses menus ; null s'il n'est pas réglé */
+  order: number | null
 }
 
 export interface BulletinMeta {
@@ -72,6 +74,8 @@ export interface BulletinMeta {
   /** le secteur du produit : son service principal, une « Service area » de climweb */
   service: Service | null
   blockCount: number
+  /** sa création (sa première révision : wagtail ne garde pas de date de création), ms */
+  createdAt: number | null
   updatedAt: number | null
   live: boolean
   hasUnpublishedChanges: boolean

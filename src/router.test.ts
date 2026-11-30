@@ -5,8 +5,9 @@ describe('parse', () => {
   it.each<[string, Route]>([
     ['', { name: 'home' }],
     ['#/', { name: 'home' }],
-    ['#/templates', { name: 'templates' }],
-    ['#/templates/', { name: 'templates' }],
+    ['#/templates', { name: 'templates', query: {} }],
+    ['#/templates/', { name: 'templates', query: {} }],
+    ['#/templates?view=list&sort=name', { name: 'templates', query: { view: 'list', sort: 'name' } }],
     ['#/templates/new', { name: 'newTemplate' }],
     ['#/new', { name: 'newTemplate' }], // l'ancienne adresse du choix de modèle
     ['#/templates/12', { name: 'template', id: 12 }],
@@ -27,7 +28,8 @@ describe('href', () => {
   it('round-trips through parse', () => {
     const routes: Route[] = [
       { name: 'home' },
-      { name: 'templates' },
+      { name: 'templates', query: {} },
+      { name: 'templates', query: { view: 'list', sort: 'created', dir: 'asc' } },
       { name: 'newTemplate' },
       { name: 'template', id: 3 },
       { name: 'editor', id: 42 },
@@ -39,5 +41,7 @@ describe('href', () => {
   it('leaves the empty filters out of the address', () => {
     expect(href({ name: 'bulletins', query: { kind: '', q: '', page: '' } })).toBe('#/bulletins')
     expect(href({ name: 'bulletins', query: { kind: 'flash', q: '' } })).toBe('#/bulletins?kind=flash')
+    expect(href({ name: 'templates' })).toBe('#/templates')
+    expect(href({ name: 'templates', query: { view: 'list', sort: '' } })).toBe('#/templates?view=list')
   })
 })

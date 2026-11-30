@@ -2,7 +2,7 @@
  *  connaît que son url ; tout ce qui suit le `#` est à elle.
  *
  *    #/                    accueil
- *    #/templates           les modèles
+ *    #/templates?…         les modèles, par secteur ou en liste triée (view, kind, sort, dir)
  *    #/templates/new       nouveau modèle (#/new, l'ancienne adresse, y mène aussi)
  *    #/templates/<id>      un modèle et ses numéros
  *    #/bulletins?…         les publications, filtrées (kind, status, template, q, page)
@@ -13,11 +13,17 @@ import { ref } from 'vue'
 
 export type Route =
   | { name: 'home' }
-  | { name: 'templates' }
+  | { name: 'templates'; query?: Record<string, string> }
   | { name: 'newTemplate' }
   | { name: 'template'; id: number }
   | { name: 'bulletins'; query: Record<string, string> }
   | { name: 'editor'; id: number }
+
+/** les filtres laissés à leur valeur par défaut n'encombrent pas l'adresse */
+function withQuery(path: string, query: Record<string, string> = {}): string {
+  const q = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== '')).toString()
+  return q ? `${path}?${q}` : path
+}
 
 /** l'adresse d'une route, à mettre dans un href */
 export function href(r: Route): string {
@@ -25,16 +31,13 @@ export function href(r: Route): string {
     case 'home':
       return '#/'
     case 'templates':
-      return '#/templates'
+      return withQuery('#/templates', r.query)
     case 'newTemplate':
       return '#/templates/new'
     case 'template':
       return `#/templates/${r.id}`
-    case 'bulletins': {
-      // les filtres laissés à leur valeur par défaut n'encombrent pas l'adresse
-      const q = new URLSearchParams(Object.entries(r.query).filter(([, v]) => v !== '')).toString()
-      return q ? `#/bulletins?${q}` : '#/bulletins'
-    }
+    case 'bulletins':
+      return withQuery('#/bulletins', r.query)
     case 'editor':
       return `#/b/${r.id}`
   }
@@ -47,7 +50,7 @@ export function parse(hash: string): Route {
 
   if (segments.length === 1 && segments[0] === 'new') return { name: 'newTemplate' }
   if (segments[0] === 'templates') {
-    if (segments.length === 1) return { name: 'templates' }
+    if (segments.length === 1) return { name: 'templates', query: Object.fromEntries(new URLSearchParams(search)) }
     if (segments.length === 2 && segments[1] === 'new') return { name: 'newTemplate' }
     const tpl = segments.length === 2 ? id(segments[1]) : null
     if (tpl !== null) return { name: 'template', id: tpl }

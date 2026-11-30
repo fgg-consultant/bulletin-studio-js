@@ -1,11 +1,12 @@
 /** Ce que les pages du studio lisent dans la liste des bulletins : les modèles et leurs
- *  numéros, ce qui attend d'être publié, les filtres de la page Bulletins, et les
- *  libellés qui disent de quoi il s'agit (« N° 31 · 1–10 nov. 2026 »).
+ *  numéros, ce qui attend d'être publié, les filtres de la page Bulletins, l'affichage
+ *  de la page Modèles, et les libellés qui disent de quoi il s'agit (« N° 31 · 1–10
+ *  nov. 2026 »).
  *
  *  Pur : une liste de `BulletinMeta` en entrée, des valeurs en sortie, sans état ni
  *  appel au serveur — `library.ts` tient la liste, les pages la dérivent d'ici. */
-import type { BulletinMeta } from './api'
-import { formatLongDay, formatMonth, formatShortDay, formatShortRange, t } from './i18n'
+import type { BulletinMeta, Service } from './api'
+import { formatLongDay, formatMonth, formatShortDay, formatShortRange, locale, t } from './i18n'
 import { periodNumber } from './periods'
 import type { Kind } from './types'
 
@@ -143,6 +144,96 @@ export function pageOf<T>(list: T[], page: number, size: number) {
   const current = Math.min(Math.max(1, page), pages)
   const from = (current - 1) * size
   return { items: list.slice(from, from + size), page: current, pages, from: from + 1, to: from + Math.min(size, list.length - from) }
+}
+
+// ---- la page Modèles : par secteur, ou en liste triée ----
+
+export type TemplateSort = 'created' | 'updated' | 'name' | 'kind' | 'service'
+export type SortDir = 'asc' | 'desc'
+
+export interface TemplateView {
+  /** `tree` : groupés par secteur, le défaut ; `list` : à plat, triés */
+  view: 'tree' | 'list'
+  kind: 'all' | Kind
+  /** la liste seulement ; l'arbre range par secteur, puis par titre */
+  sort: TemplateSort
+  dir: SortDir
+}
+
+/** le sens d'un tri quand on le choisit : les dates du plus récent au plus ancien, le
+ *  reste de A à Z (les bulletins avant les flashs) */
+export const SORT_DIR: Record<TemplateSort, SortDir> = { created: 'desc', updated: 'desc', name: 'asc', kind: 'asc', service: 'asc' }
+
+/** l'affichage d'après l'adresse ; la liste se trie d'abord comme le serveur l'envoie,
+ *  la dernière modification en tête */
+export function readTemplateView(query: Record<string, string> = {}): TemplateView {
+  const sort = pick(query.sort, ['updated', 'created', 'name', 'kind', 'service'] as const, 'updated')
+  return {
+    view: pick(query.view, ['tree', 'list'] as const, 'tree'),
+    kind: pick(query.kind, ['all', 'bulletin', 'flash'] as const, 'all'),
+    sort,
+    dir: pick(query.dir, ['asc', 'desc'] as const, SORT_DIR[sort]),
+  }
+}
+
+export function writeTemplateView(v: TemplateView): Record<string, string> {
+  return {
+    view: v.view === 'tree' ? '' : v.view,
+    kind: v.kind === 'all' ? '' : v.kind,
+    sort: v.sort === 'updated' ? '' : v.sort,
+    dir: v.dir === SORT_DIR[v.sort] ? '' : v.dir,
+  }
+}
+
+const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true })
+const byTitle = (a: BulletinMeta, b: BulletinMeta) => collator.compare(a.title, b.title) || a.id - b.id
+
+const SORT_KEYS: Record<TemplateSort, (b: BulletinMeta) => string | number | null> = {
+  created: (b) => b.createdAt,
+  updated: (b) => b.updatedAt,
+  name: (b) => b.title,
+  kind: (b) => (b.kind === 'bulletin' ? 0 : 1),
+  service: (b) => b.service?.name ?? null,
+}
+
+/** triés selon `sort` dans le sens `dir` ; à égalité, par titre. Ce qui n'a pas de
+ *  valeur (un produit sans secteur) va à la fin, dans un sens comme dans l'autre */
+export function sortTemplates(list: BulletinMeta[], sort: TemplateSort, dir: SortDir): BulletinMeta[] {
+  const key = SORT_KEYS[sort]
+  const sign = dir === 'asc' ? 1 : -1
+  return [...list].sort((a, b) => {
+    const x = key(a)
+    const y = key(b)
+    if (x === null || y === null) return x === y ? byTitle(a, b) : x === null ? 1 : -1
+    return sign * (typeof x === 'string' ? collator.compare(x, y as string) : x - (y as number)) || byTitle(a, b)
+  })
+}
+
+export interface Sector {
+  /** null : les modèles d'un produit sans secteur */
+  service: Service | null
+  templates: BulletinMeta[]
+}
+
+/** les modèles par secteur (le service de leur produit), dans l'ordre des services du
+ *  site, celui de ses menus — puis par nom, ceux sans ordre ensuite —, ceux d'un produit
+ *  sans secteur à la fin ; dans chaque secteur, par titre */
+export function bySector(list: BulletinMeta[]): Sector[] {
+  const sectors = new Map<string, Sector>()
+  for (const tpl of list) {
+    const key = tpl.service ? `s:${tpl.service.name}` : ''
+    const sector = sectors.get(key) ?? { service: tpl.service, templates: [] }
+    sector.templates.push(tpl)
+    sectors.set(key, sector)
+  }
+  const rank = (s: Service) => s.order ?? Infinity
+  return [...sectors.values()]
+    .sort((a, b) =>
+      !a.service || !b.service
+        ? Number(!a.service) - Number(!b.service)
+        : rank(a.service) - rank(b.service) || collator.compare(a.service.name, b.service.name),
+    )
+    .map((s) => ({ ...s, templates: s.templates.sort(byTitle) }))
 }
 
 // ---- libellés ----

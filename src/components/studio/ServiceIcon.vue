@@ -5,7 +5,8 @@
  *
  *  L'icône vient du sprite de l'admin Wagtail, que la page qui héberge le studio a
  *  déjà chargé (les pictogrammes humanitaires OCHA de climweb compris) : son nom
- *  suffit. Sans icône, l'initiale du secteur. Son nom est au survol. */
+ *  suffit. Sans icône, l'initiale du secteur. Son nom est au survol, dans l'infobulle
+ *  de wagtail comme celle de la vignette du produit. */
 import { computed } from 'vue'
 import type { Service } from '../../api'
 
@@ -21,7 +22,8 @@ const initial = computed(() => props.service?.name.trim().charAt(0).toUpperCase(
     v-if="service"
     role="img"
     :aria-label="service.name"
-    :title="service.name"
+    data-controller="w-tooltip"
+    :data-w-tooltip-content-value="service.name"
     class="flex shrink-0 items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-700"
     :class="box[size]"
   >

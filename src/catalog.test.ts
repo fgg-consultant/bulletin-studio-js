@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BulletinMeta } from './api'
 import {
+  bySector,
   counts,
   crumb,
   describe as label,
@@ -11,12 +12,15 @@ import {
   notifications,
   pageOf,
   readFilters,
+  readTemplateView,
   recent,
   schedule,
   shortPeriod,
+  sortTemplates,
   statusOf,
   toPublish,
   writeFilters,
+  writeTemplateView,
 } from './catalog'
 import { plain } from './testing'
 
@@ -28,7 +32,7 @@ let nextId = 1
 function meta(over: Partial<BulletinMeta> = {}): BulletinMeta {
   return {
     id: nextId++, title: 'Bulletin', kind: 'bulletin', isTemplate: false, date: '2026-11-08', validUntil: null,
-    cadence: 'daily', draftAt: null, parent: 1, parentTitle: 'Forecasts', productImage: null, service: null, blockCount: 0, updatedAt: 1000,
+    cadence: 'daily', draftAt: null, parent: 1, parentTitle: 'Forecasts', productImage: null, service: null, blockCount: 0, createdAt: 1000, updatedAt: 1000,
     live: false, hasUnpublishedChanges: false, url: null, template: null, publishedAt: null, preparedAt: null,
     issueCount: 0, nextDraft: null, ...over,
   }
@@ -129,6 +133,57 @@ describe('filters', () => {
     expect(pageOf(list, 2, 25)).toMatchObject({ page: 2, from: 26, to: 30, items: [25, 26, 27, 28, 29] })
     expect(pageOf(list, 9, 25).page).toBe(2)
     expect(pageOf([], 1, 25)).toMatchObject({ page: 1, pages: 1, items: [] })
+  })
+})
+
+describe('templates page', () => {
+  it('reads the address: by sector, all kinds, the last modified first', () => {
+    expect(readTemplateView({})).toEqual({ view: 'tree', kind: 'all', sort: 'updated', dir: 'desc' })
+    expect(readTemplateView({ view: 'list', kind: 'flash', sort: 'name' })).toEqual({ view: 'list', kind: 'flash', sort: 'name', dir: 'asc' })
+    expect(readTemplateView({ view: 'grid', kind: 'poster', sort: 'size', dir: 'up' })).toEqual(readTemplateView({}))
+  })
+
+  it('writes only what differs from the defaults, the direction of each sort included', () => {
+    expect(writeTemplateView(readTemplateView({}))).toEqual({ view: '', kind: '', sort: '', dir: '' })
+    expect(writeTemplateView({ view: 'list', kind: 'all', sort: 'created', dir: 'desc' })).toEqual({ view: 'list', kind: '', sort: 'created', dir: '' })
+    const v = readTemplateView({ view: 'list', sort: 'name', dir: 'desc' })
+    expect(readTemplateView(writeTemplateView(v))).toEqual(v)
+  })
+
+  const climate = { name: 'Climate', icon: 'sun', order: 2 }
+  const agriculture = { name: 'Agriculture', icon: 'agriculture', order: 1 }
+  const marine = { name: 'Marine', icon: null, order: null }
+  const seasonal = meta({ isTemplate: true, title: 'Seasonal outlook', service: climate, createdAt: 3000, updatedAt: 3000 })
+  const monthly = meta({ isTemplate: true, title: 'monthly climate', service: climate, createdAt: 1000, updatedAt: 5000 })
+  const agromet = meta({ isTemplate: true, title: 'Agromet dekadal', service: agriculture, createdAt: 2000, updatedAt: 4000 })
+  const swell = meta({ isTemplate: true, kind: 'flash', title: 'Swell', service: marine, createdAt: 4000, updatedAt: 1000 })
+  const loose = meta({ isTemplate: true, kind: 'flash', title: 'Heat', createdAt: null, updatedAt: 2000 })
+  const all = [seasonal, monthly, agromet, swell, loose]
+  const titles = (list: BulletinMeta[]) => list.map((b) => b.title)
+
+  it('sorts by date, newest first, or the other way', () => {
+    expect(titles(sortTemplates(all, 'updated', 'desc'))).toEqual(['monthly climate', 'Agromet dekadal', 'Seasonal outlook', 'Heat', 'Swell'])
+    expect(titles(sortTemplates(all, 'created', 'desc'))).toEqual(['Swell', 'Seasonal outlook', 'Agromet dekadal', 'monthly climate', 'Heat'])
+    // a page without date stays last whichever the direction
+    expect(titles(sortTemplates(all, 'created', 'asc'))).toEqual(['monthly climate', 'Agromet dekadal', 'Seasonal outlook', 'Swell', 'Heat'])
+  })
+
+  it('sorts by name regardless of case, by kind and by service, then by name', () => {
+    expect(titles(sortTemplates(all, 'name', 'asc'))).toEqual(['Agromet dekadal', 'Heat', 'monthly climate', 'Seasonal outlook', 'Swell'])
+    expect(titles(sortTemplates(all, 'name', 'desc'))).toEqual(['Swell', 'Seasonal outlook', 'monthly climate', 'Heat', 'Agromet dekadal'])
+    expect(titles(sortTemplates(all, 'kind', 'asc'))).toEqual(['Agromet dekadal', 'monthly climate', 'Seasonal outlook', 'Heat', 'Swell'])
+    expect(titles(sortTemplates(all, 'kind', 'desc'))).toEqual(['Heat', 'Swell', 'Agromet dekadal', 'monthly climate', 'Seasonal outlook'])
+    // alphabetical, the product without service last
+    expect(titles(sortTemplates(all, 'service', 'asc'))).toEqual(['Agromet dekadal', 'monthly climate', 'Seasonal outlook', 'Swell', 'Heat'])
+    expect(titles(sortTemplates(all, 'service', 'desc'))).toEqual(['Swell', 'monthly climate', 'Seasonal outlook', 'Agromet dekadal', 'Heat'])
+    expect(all[0]).toBe(seasonal) // a copy, the library's list untouched
+  })
+
+  it("groups by sector in the site's order, those without order then without sector last", () => {
+    const sectors = bySector(all)
+    expect(sectors.map((s) => s.service?.name ?? null)).toEqual(['Agriculture', 'Climate', 'Marine', null])
+    expect(titles(sectors[1].templates)).toEqual(['monthly climate', 'Seasonal outlook'])
+    expect(bySector([])).toEqual([])
   })
 })
 

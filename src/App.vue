@@ -12,7 +12,7 @@ import { route } from './router'
 <template>
   <Editor v-if="route.name === 'editor'" :id="route.id" />
   <TemplatePage v-else-if="route.name === 'template'" :id="route.id" />
-  <TemplatesPage v-else-if="route.name === 'templates'" />
+  <TemplatesPage v-else-if="route.name === 'templates'" :query="route.query" />
   <NewTemplatePage v-else-if="route.name === 'newTemplate'" />
   <BulletinsPage v-else-if="route.name === 'bulletins'" :query="route.query" />
   <HomePage v-else />
