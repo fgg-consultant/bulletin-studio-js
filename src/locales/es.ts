@@ -320,6 +320,7 @@ const es: Catalog = {
     badge: 'Etiqueta',
     background: 'Fondo',
     customColor: 'Color de fondo personalizado',
+    transparent: 'Transparente',
     photo: 'Foto',
     noPhoto: 'Sin foto',
     photoOf: { service: 'Banner del servicio {name}', product: 'Imagen del producto {name}' },

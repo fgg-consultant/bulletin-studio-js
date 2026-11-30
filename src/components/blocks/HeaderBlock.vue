@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Ban, CalendarPlus, Plus, X } from 'lucide-vue-next'
-import { isDark } from '../../colors'
+import { headerDark, TRANSPARENT } from '../../colors'
 import { FIELDS, fieldLabel, type Field } from '../../fields'
 import { t } from '../../i18n'
 import { doc, uid } from '../../store'
@@ -15,8 +15,11 @@ const props = defineProps<{ block: HeaderBlock; selected: boolean }>()
 const compact = computed(() => doc.kind === 'flash' && !props.selected)
 
 const swatches = ['#175243', '#0c4a6e', '#1e293b', '#7f1d1d', '#b45309', '#f1f5f9']
+/** sans couleur : un bulletin seulement. Le bandeau d'un flash se pose sur sa carte ou
+ *  son image, il lui faut un fond pour se lire */
+const bare = computed(() => doc.kind === 'bulletin')
 
-const dark = computed(() => isDark(props.block.bg))
+const dark = computed(() => headerDark(props.block.bg, !!props.block.image))
 
 /** La photo du service ou du produit, sous la couleur, qui devient un voile : celles
  *  qu'offre la page, et celle du bloc si elle n'en est plus (le modèle d'un autre
@@ -39,7 +42,11 @@ function insert(field: Field) {
 <template>
   <div
     class="bs-header rounded-lg px-8 py-9 transition-colors"
-    :class="[dark ? 'text-white' : 'text-slate-900', block.image && 'bs-header-photo']"
+    :class="[
+      dark ? 'text-white' : 'text-slate-900',
+      block.image && 'bs-header-photo',
+      block.bg === TRANSPARENT && 'bs-header-bare',
+    ]"
     :style="{ backgroundColor: block.bg }"
     @focusin="track"
     @focusout="track"
@@ -130,11 +137,23 @@ function insert(field: Field) {
         :title="c"
         @click="block.bg = c"
       />
+      <!-- un damier : la page, ou la photo, se voit au travers -->
+      <button
+        v-if="bare"
+        class="bs-swatch-transparent size-5 rounded-full border border-slate-300 p-0"
+        :class="block.bg === TRANSPARENT && 'ring-2 ring-sky-600 ring-offset-1'"
+        :aria-pressed="block.bg === TRANSPARENT"
+        :aria-label="t('header.transparent')"
+        :title="t('header.transparent')"
+        @click="block.bg = TRANSPARENT"
+      />
+      <!-- le sélecteur ne connaît que #rrggbb : sans couleur, il part du blanc -->
       <input
-        v-model="block.bg"
+        :value="block.bg === TRANSPARENT ? '#ffffff' : block.bg"
         type="color"
         :aria-label="t('header.customColor')"
         class="size-6 cursor-pointer rounded border border-slate-300"
+        @input="block.bg = ($event.target as HTMLInputElement).value"
       />
     </div>
 

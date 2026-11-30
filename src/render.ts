@@ -7,6 +7,7 @@
 import { $generateHtmlFromNodes } from '@lexical/html'
 import { $getRoot, createEditor } from 'lexical'
 import { citiesHtml } from './cities'
+import { headerDark, TRANSPARENT } from './colors'
 import { fillFields, type IssueDates } from './fields'
 import { formatDay, t } from './i18n'
 import { esc } from './esc'
@@ -46,12 +47,6 @@ function richText(state: string | null): string {
   return html
 }
 
-/** luminance perçue — même seuil que HeaderBlock.vue */
-function isDark(hex: string): boolean {
-  const [r = 0, g = 0, b = 0] = (hex.match(/\w\w/g) ?? []).map((h) => parseInt(h, 16))
-  return r * 0.299 + g * 0.587 + b * 0.114 < 140
-}
-
 const SPACER = { sm: '16px', md: '32px', lg: '64px' }
 
 function block(b: Block, ctx: RenderContext): string {
@@ -62,7 +57,8 @@ function block(b: Block, ctx: RenderContext): string {
         .map((x) => `<span class="bs-badge">${esc(fill(x.text, ctx))}</span>`)
         .join('')
       return [
-        `<div class="bs-header ${isDark(b.bg) ? 'bs-header-dark' : 'bs-header-light'}${b.image ? ' bs-header-photo' : ''}" style="background-color:${esc(b.bg)}">`,
+        // la règle de HeaderBlock.vue (colors.ts)
+        `<div class="bs-header ${headerDark(b.bg, !!b.image) ? 'bs-header-dark' : 'bs-header-light'}${b.image ? ' bs-header-photo' : ''}${b.bg === TRANSPARENT ? ' bs-header-bare' : ''}" style="background-color:${esc(b.bg)}">`,
         // décorative : le titre dit ce qu'il y a à dire
         b.image ? `<img class="bs-header-image" src="${esc(b.image.src)}" alt="">` : '',
         b.eyebrow.trim() ? `<span class="bs-eyebrow">${esc(fill(b.eyebrow, ctx))}</span>` : '',

@@ -285,6 +285,14 @@
   --bs-veil: linear-gradient(to left, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.72) 55%, rgb(0 0 0 / 0.4));
 }
 
+/* sans couleur sur sa photo : pas de voile, le texte en blanc, ourlé d'une ombre qui le
+   détache d'un ciel clair */
+.bs-header-photo.bs-header-bare {
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 0.6),
+    0 0 14px rgb(0 0 0 / 0.4);
+}
+
 /* ---- cartes ----
    Non scopées : la carte et sa légende s'affichent aussi dans l'éditeur, qui
    n'a pas le conteneur `.bs-doc`. */

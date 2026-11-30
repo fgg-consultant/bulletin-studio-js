@@ -319,6 +319,7 @@ const pt: Catalog = {
     badge: 'Etiqueta',
     background: 'Fundo',
     customColor: 'Cor de fundo personalizada',
+    transparent: 'Transparente',
     photo: 'Foto',
     noPhoto: 'Sem foto',
     photoOf: { service: 'Banner do serviço {name}', product: 'Imagem do produto {name}' },

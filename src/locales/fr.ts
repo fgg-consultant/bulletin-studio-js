@@ -319,6 +319,7 @@ const fr: Catalog = {
     badge: 'Badge',
     background: 'Fond',
     customColor: 'Couleur de fond personnalisée',
+    transparent: 'Transparent',
     photo: 'Photo',
     noPhoto: 'Sans photo',
     photoOf: { service: 'Bannière du service {name}', product: 'Image du produit {name}' },

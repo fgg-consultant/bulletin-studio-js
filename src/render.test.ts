@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { footerColor, HEADER_BG, headerDark, isDark } from './colors'
 import { renderHtml } from './render'
 import type { HeaderBlock } from './types'
 
@@ -24,5 +25,28 @@ describe('header', () => {
   it('reads a document made before photos', () => {
     const { image: _, ...old } = header()
     expect(renderHtml([old as HeaderBlock])).not.toContain('<img')
+  })
+
+  it('without colour, writes dark on the page, white on its photo with no veil', () => {
+    expect(renderHtml([header({ bg: 'transparent' })])).toMatch(/^<div class="bs-header bs-header-light bs-header-bare"/)
+    const photo = renderHtml([header({ bg: 'transparent', image: { id: 7, src: '/media/images/sky.png' } })])
+    expect(photo).toMatch(/^<div class="bs-header bs-header-dark bs-header-photo bs-header-bare" style="background-color:transparent">/)
+  })
+})
+
+describe('header colours', () => {
+  it('writes white on a dark colour, and on a photo without veil', () => {
+    expect(isDark('#175243')).toBe(true)
+    expect(isDark('#f1f5f9')).toBe(false)
+    expect(isDark('transparent')).toBe(false)
+    expect(headerDark('transparent', false)).toBe(false)
+    expect(headerDark('transparent', true)).toBe(true)
+    expect(headerDark('#f1f5f9', true)).toBe(false)
+  })
+
+  it('gives the PDF footer the header’s colour, a light grey under a header without one', () => {
+    expect(footerColor('#7f1d1d')).toBe('#7f1d1d')
+    expect(footerColor(undefined)).toBe(HEADER_BG)
+    expect(footerColor('transparent')).toBe('#f1f5f9')
   })
 })

@@ -85,7 +85,9 @@ Block = header { eyebrow, title, subtitle, badges[], bg, image: { id, src } | nu
   (épais du côté du texte) : la bannière de la page de son service dans climweb, ou
   l'image de son produit, que le serveur propose à l'ouverture (`backgrounds`) quand
   elles sont assez grandes. Pas dans un flash, dont le fond est déjà une carte ou une
-  image.
+  image. Sa couleur peut aussi être « transparent » (un bulletin seulement) : le texte
+  sur la page, ou en blanc ourlé d'ombre sur la photo, sans voile ; le pied du PDF passe
+  alors au gris clair.
 - Enregistrement dans climweb (`src/store.ts` → `src/api.ts`), en brouillon Wagtail ;
   publier est une action explicite.
 - Chaque enregistrement envoie **le document et son rendu HTML** (`src/render.ts`) :

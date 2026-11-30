@@ -319,6 +319,7 @@ const ar: Catalog = {
     badge: 'شارة',
     background: 'الخلفية',
     customColor: 'لون خلفية مخصص',
+    transparent: 'شفاف',
     photo: 'صورة',
     noPhoto: 'بدون صورة',
     photoOf: { service: 'لافتة خدمة {name}', product: 'صورة منتج {name}' },

@@ -326,6 +326,7 @@ const en = {
     badge: 'Badge',
     background: 'Background',
     customColor: 'Custom background colour',
+    transparent: 'Transparent',
     /** une photo en fond de l'en-tête, sous sa couleur */
     photo: 'Photo',
     noPhoto: 'No photo',

@@ -110,6 +110,11 @@ body,
   @apply min-h-10! w-full rounded-lg! border! border-slate-300! bg-white! py-0! pe-2.5! text-sm! text-slate-800!;
   padding-inline-start: var(--bs-input-start, 0.625rem) !important;
 }
+/* la pastille « transparent » de l'en-tête : un damier */
+.bs-swatch-transparent {
+  background: repeating-conic-gradient(#cbd5e1 0 25%, #fff 0 50%) 50% / 8px 8px;
+}
+
 /* la flèche que wagtail dessine au bout d'un select (de 18 à 30 px du bord) : le texte
    s'arrête avant */
 select.bs-input {

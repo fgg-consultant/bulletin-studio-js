@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import draggable from 'vuedraggable'
 import { LayoutTemplate } from 'lucide-vue-next'
 import { letterhead } from '../api'
-import { HEADER_BG, isDark } from '../colors'
+import { footerColor, isDark } from '../colors'
 import { t } from '../i18n'
 import { shortUrl } from '../links'
 import { finishPrint, placePdfFooter, resetPdfFooter } from '../print'
@@ -14,7 +14,7 @@ const widths = { desktop: 'max-w-[980px]', pdf: 'max-w-[770px]', mobile: 'max-w-
 /** le site météo : celui de l'admin qui imprime, comme au pied d'un flash */
 const site = { url: `${location.origin}/`, label: shortUrl(location.origin) }
 /** le pied du PDF prend la couleur de l'en-tête du bulletin, et sa règle d'écriture */
-const footerBg = computed(() => doc.blocks.find((b) => b.type === 'header')?.bg ?? HEADER_BG)
+const footerBg = computed(() => footerColor(doc.blocks.find((b) => b.type === 'header')?.bg))
 
 // au bas de la dernière page, le temps d'une impression (print.ts)
 const afterPrint = () => {
