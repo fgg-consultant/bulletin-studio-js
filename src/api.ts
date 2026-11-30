@@ -201,14 +201,39 @@ export interface MapConfig {
   datasetsUrl: string | null
   boundaryTilesUrl: string | null
   bounds: number[] | null
+  /** les catégories du catalogue (Précipitations, Satellite…), dans l'ordre du site */
+  categories?: LayerCategory[]
+}
+
+export interface LayerCategory {
+  id: number
+  title: string
+  /** un nom d'icône wagtail, `satellite-dish` pour celle du Data Helper */
+  icon: string | null
 }
 
 export const mapConfig = () => call<MapConfig>(MAP_CONFIG)
+
+const foldText = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+
+/** La catégorie des images satellite : les identifiants changent d'un site à l'autre,
+ *  son icône (celle du Data Helper) et son nom (« Satellite » en toutes langues ou
+ *  presque) non. */
+export const satelliteCategory = (categories: LayerCategory[] = []) =>
+  categories.find((c) => c.icon?.includes('satellite')) ??
+  categories.find((c) => /sat[eé]l/.test(foldText(c.title))) ??
+  null
 
 export interface GeoLayer {
   id: string
   name: string
   dataset: string
+  /** la catégorie de son jeu de données (MapConfig.categories) */
+  category: number | null
   legendConfig?: { type?: string; items?: unknown[] } | null
   /** couche raster de geomanager : son TileJSON donne ses tuiles et ses dates */
   tileJsonUrl?: string
@@ -241,10 +266,12 @@ export const samePath = (url: string) =>
  *  lu une fois par session. */
 let layersOnce: Promise<GeoLayer[]> | null = null
 export function listLayers(datasetsUrl: string): Promise<GeoLayer[]> {
-  layersOnce ??= call<{ name?: string; layers?: RawLayer[] }[]>(datasetsUrl).then((datasets) =>
+  layersOnce ??= call<{ name?: string; category?: number | null; layers?: RawLayer[] }[]>(datasetsUrl).then((datasets) =>
     datasets.flatMap((d) =>
       (d.layers ?? []).flatMap((l): GeoLayer[] => {
-        const base = { id: l.id, name: l.name, dataset: d.name ?? '', legendConfig: l.legendConfig }
+        const base = {
+          id: l.id, name: l.name, dataset: d.name ?? '', category: d.category ?? null, legendConfig: l.legendConfig,
+        }
         if (l.tileJsonUrl) return [{ ...base, tileJsonUrl: samePath(l.tileJsonUrl) }]
         const tiles = l.layerConfig?.source?.tiles?.[0]
         if (l.layerType === 'wms' && tiles && l.getCapabilitiesUrl && l.layerName)

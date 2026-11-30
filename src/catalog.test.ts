@@ -136,14 +136,14 @@ describe('labels', () => {
   it('names an issue by its template, its number and its period', () => {
     expect(plainLabel(label(byHand))).toEqual({ name: 'Agromet dekadal', detail: 'No. 32 · Nov 11 – 20, 2026' })
     expect(plainLabel(label(prepared))).toEqual({ name: 'Daily weather', detail: 'No. 322 · Nov 18, 2026' })
-    expect(plainLabel(label(flash))).toEqual({ name: 'Heavy rain', detail: 'Flash of Nov 8, 2026' })
+    expect(plainLabel(label(flash))).toEqual({ name: 'Heavy rain', detail: 'Social media flash of Nov 8, 2026' })
     expect(plainLabel(label(oneOff))).toEqual({ name: 'Début de la saison des pluies', detail: 'Bulletin without template · Oct 28, 2026' })
   })
 
   it('ends the editor breadcrumb with what is being edited', () => {
     expect(plain(crumb(dekadal))).toBe('Edit the template')
     expect(plain(crumb(byHand))).toBe('No. 32 · Nov 11 – 20, 2026')
-    expect(plain(crumb(flash))).toBe('Flash of Nov 8, 2026')
+    expect(plain(crumb(flash))).toBe('Social media flash of Nov 8, 2026')
     expect(plain(crumb(oneOff))).toBe('Début de la saison des pluies')
   })
 

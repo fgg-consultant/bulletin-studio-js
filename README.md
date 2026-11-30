@@ -126,10 +126,13 @@ climweb en sert un en global, chargé aussi bien par la page d'admin que par la 
 publique, donc jamais deux versions. La légende, elle, est du HTML statique : elle
 s'imprime et ne dépend d'aucun script.
 
-## Flash média
+## Flash réseaux sociaux
 
-Le second genre de modèle (`kind: 'flash'`) : une image carrée pour les réseaux sociaux
-et le texte de son post. Le document garde, à côté des blocs, `caption` (le texte du
+Le second genre de modèle (`kind: 'flash'`, « Social media flash » dans l'interface) :
+une image carrée pour les réseaux sociaux et le texte de son post. Ses départs, un par
+média (`templates.ts`) : image satellite (le sélecteur de couches s'ouvre sur la
+catégorie satellite du catalogue), carte, tableau, image de l'auteur, et la carte de
+prévision là où forecastmanager est installé. Le document garde, à côté des blocs, `caption` (le texte du
 post) et `share` (l'image de la dernière publication).
 
 - `FlashCanvas.vue` montre le document en carré de 540 px : l'identité de l'organisation,
@@ -138,7 +141,7 @@ post) et `share` (l'image de la dernière publication).
   image remplie (carte de prévision comprise) fait le fond de tout le carré sous la
   barre, sans légende ; le reste se pose dessus, le pied sur fond transparent, les blocs
   d'avant le fond en haut, ceux d'après en bas, sur des cartons. Pas de texte sur
-  l'image (la palette d'un flash n'a ni texte, ni tableau, ni date, ni bouton) : le
+  l'image hors tableau (la palette d'un flash n'a ni texte, ni date, ni bouton) : le
   bandeau dit quoi et quand, ce qui se passe et que faire vont dans le post, la légende
   de l'image sur WhatsApp. Les réglages du fond (couche, date,
   image) passent sous le carré. Sans fond, les blocs s'empilent sur blanc. Ce qui déborde
@@ -203,7 +206,7 @@ src/
     EditorContext.vue       ce qu'on modifie : période et état d'un numéro, réglages d'un modèle
     Sidebar.vue             palette de blocs (clic = ajout à la fin, drag = dépôt ciblé)
     Canvas.vue              la page en construction
-    FlashCanvas.vue         le carré d'un flash média
+    FlashCanvas.vue         le carré d'un flash réseaux sociaux
     FlashPanel.vue          le texte du post et le partage d'un flash
     CaptionEditor.vue       l'éditeur du texte du post, au format WhatsApp
     BlockRenderer.vue       cadre commun d'un bloc (sélection, déplacer/dupliquer/supprimer)

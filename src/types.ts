@@ -125,6 +125,9 @@ export interface MapBlock {
   legend: Legend | null
   bounds: number[] | null
   height: 'sm' | 'md' | 'lg'
+  /** un départ de flash « Image satellite » : le sélecteur s'ouvre sur la catégorie
+   *  satellite du catalogue, tant qu'aucune couche n'est choisie */
+  suggest?: 'satellite'
 }
 
 /** La carte de prévision dessinée par climweb après chaque pull de prévisions.

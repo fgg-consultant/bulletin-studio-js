@@ -129,9 +129,10 @@ const layouts: PaletteItem[] = [
 ]
 
 /** Pas de texte sur l'image d'un flash : il est dans le post, qui l'accompagne (la
- *  légende de l'image sur WhatsApp). Le bandeau, son titre et sa date, suffit. Ni
- *  bouton, qui ne se clique pas sur une image. */
-const NOT_IN_FLASH: BlockType[] = ['text', 'table', 'date', 'button']
+ *  légende de l'image sur WhatsApp). Le bandeau, son titre et sa date, suffit. Un
+ *  tableau, si : des chiffres par lieu se lisent mieux sur l'image qu'en lignes de
+ *  texte (le départ « Tableau »). Ni bouton, qui ne se clique pas sur une image. */
+const NOT_IN_FLASH: BlockType[] = ['text', 'date', 'button']
 const palette = computed(() =>
   doc.kind === 'flash' ? content.filter((i) => !NOT_IN_FLASH.includes(i.type)) : content,
 )

@@ -422,6 +422,19 @@ body,
   height: 100%;
   object-fit: contain;
 }
+/* un tableau (le départ « Tableau ») : lu sur un téléphone, l'image à un tiers de sa
+   taille ; ses chiffres en grand */
+.bs-flash-blocks > [data-block-type='table'] {
+  margin-top: 10px;
+}
+.bs-flash-blocks > [data-block-type='table'] table {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.bs-flash-blocks > [data-block-type='table'] :is(th, td) {
+  padding: 7px 12px;
+  color: #1e293b;
+}
 
 /* ---- un fond sur tout le carré (FlashCanvas.vue) ----
    La première carte ou image remplie ([data-backdrop]) prend tout le carré sous la barre

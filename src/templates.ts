@@ -82,9 +82,9 @@ const cities = (dayOffset: number): Block => ({
   date: null, periodLabel: '', units: null, rows: null, version: null,
 })
 /** une carte geomanager à choisir ; dans un flash, elle prend la place qui reste */
-const map = (): Block => ({
+const map = (suggest?: 'satellite'): Block => ({
   id: uid(), type: 'map', layerId: null, layerTitle: '', tiles: null,
-  time: null, legend: null, bounds: null, height: 'md',
+  time: null, legend: null, bounds: null, height: 'md', ...(suggest && { suggest }),
 })
 /** le bandeau d'un flash : ce qu'il annonce, et le jour, sur l'image même — une image
  *  transférée de groupe en groupe perd tout le reste */
@@ -94,12 +94,13 @@ const flashHeader = (title: string, bg: string): HeaderBlock => ({
   bg,
 })
 
-/** jetons de l'aperçu miniature dessiné sur la carte */
+/** jetons de l'aperçu miniature dessiné sur la carte ; l'icône dit ce que sera
+ *  l'image d'un flash, que l'aperçu seul ne distingue pas */
 export type PreviewToken =
   | { t: 'band' }
   | { t: 'title' }
   | { t: 'text' }
-  | { t: 'img' }
+  | { t: 'img'; icon?: 'satellite' | 'map' | 'image' | 'forecast' }
   | { t: 'cols'; r: number[] }
   | { t: 'table' }
 
@@ -293,20 +294,55 @@ export const templates: Template[] = [
         } satisfies Template,
       ]
     : []),
-  // Les flashs médias : une image carrée et le texte de son post, pour WhatsApp,
-  // Facebook, X… Sur l'image, le bandeau dit quoi et quand, la carte fait le fond ; ce
-  // qui se passe et que faire est dans le post, la légende de l'image sur WhatsApp, et
-  // jamais sur l'image (Sidebar.vue). [Entre crochets] : ce que chaque flash remplace.
-  { key: 'flash-blank', kind: 'flash', label: t('starters.flashBlank'), preview: [], make: () => [] },
+  // Les flashs pour les réseaux sociaux : une image carrée et le texte de son post,
+  // pour WhatsApp, Facebook, X… Un départ par média : l'image satellite, une carte
+  // du catalogue, un tableau, l'image de l'auteur. Sur l'image, le bandeau dit quoi
+  // et quand, la carte ou l'image fait le fond ; ce qui se passe et que faire est dans
+  // le post, la légende de l'image sur WhatsApp. [Entre crochets] : ce que chaque
+  // flash remplace.
   {
-    key: 'flash-rain',
+    key: 'flash-satellite',
     kind: 'flash',
-    label: t('starters.flashRain'),
-    name: t('starters.flashRain'),
-    caption: t('flash.rainCaption'),
-    preview: [{ t: 'band' }, { t: 'img' }],
-    make: () => [flashHeader(t('flash.rainTitle'), '#0c4a6e'), map()],
+    label: t('starters.flashSatellite'),
+    name: t('starters.flashSatellite'),
+    caption: t('flash.satelliteCaption'),
+    preview: [{ t: 'band' }, { t: 'img', icon: 'satellite' }],
+    make: () => [flashHeader(t('flash.satelliteTitle'), '#1e293b'), map('satellite')],
   },
+  {
+    key: 'flash-map',
+    kind: 'flash',
+    label: t('starters.flashMap'),
+    name: t('starters.flashMap'),
+    caption: t('flash.mapCaption'),
+    preview: [{ t: 'band' }, { t: 'img', icon: 'map' }],
+    make: () => [flashHeader(t('flash.mapTitle'), '#0c4a6e'), map()],
+  },
+  {
+    key: 'flash-table',
+    kind: 'flash',
+    label: t('starters.flashTable'),
+    name: t('starters.flashTable'),
+    caption: t('flash.tableCaption'),
+    preview: [{ t: 'band' }, { t: 'table' }],
+    make: () => {
+      const head = t('flash.tableHead').split('|').map((cell) => cell.trim())
+      return [
+        flashHeader(t('flash.tableTitle'), '#175243'),
+        table([head, ...[1, 2, 3, 4, 5].map(() => head.map(() => ''))]),
+      ]
+    },
+  },
+  {
+    key: 'flash-image',
+    kind: 'flash',
+    label: t('starters.flashImage'),
+    name: t('starters.flashImage'),
+    caption: t('flash.imageCaption'),
+    preview: [{ t: 'band' }, { t: 'img', icon: 'image' }],
+    make: () => [flashHeader(t('flash.imageTitle'), '#7c2d12'), image()],
+  },
+  // la carte de prévision du jour, là où climweb en dessine
   ...(hasForecast
     ? [
         {
@@ -315,7 +351,7 @@ export const templates: Template[] = [
           label: t('starters.flashForecast'),
           name: t('starters.flashForecast'),
           caption: t('flash.forecastCaption'),
-          preview: [{ t: 'band' }, { t: 'img' }],
+          preview: [{ t: 'band' }, { t: 'img', icon: 'forecast' }],
           make: () => [flashHeader(t('flash.forecastTitle'), '#175243'), forecast(0)],
         } satisfies Template,
       ]

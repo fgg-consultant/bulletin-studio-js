@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { Crop, Map as MapIcon, RefreshCw } from 'lucide-vue-next'
+import { Crop, Map as MapIcon, RefreshCw, Satellite } from 'lucide-vue-next'
 import * as api from '../../api'
 import { locale, t } from '../../i18n'
 import * as wms from '../../wms'
@@ -40,6 +40,8 @@ async function loadLayers() {
     const cfg = (config.value = await getConfig())
     layers.value = cfg.datasetsUrl ? await api.listLayers(cfg.datasetsUrl) : []
     error.value = cfg.datasetsUrl ? null : t('map.noGeomanager')
+    if (props.block.suggest === 'satellite' && category.value === null)
+      category.value = api.satelliteCategory(cfg.categories)?.id ?? null
   } catch (e) {
     error.value = (e as Error).message
   } finally {
@@ -49,17 +51,28 @@ async function loadLayers() {
 
 /** Le catalogue compte des centaines de couches (487 sur un site du Data Helper) : on
  *  les cherche par mots, dans leur nom et celui de leur jeu de données, accents
- *  ignorés. */
+ *  ignorés, et par catégorie — celle des images satellite d'emblée pour un départ
+ *  « Image satellite ». */
 const SHOWN = 80
 const query = ref('')
+const category = ref<number | null>(null)
+/** les catégories qui ont des couches à dessiner, dans l'ordre du site */
+const categories = computed(() => {
+  const used = new Set((layers.value ?? []).map((l) => l.category))
+  return (config.value?.categories ?? []).filter((c) => used.has(c.id))
+})
 const fold = (s: string) =>
   s
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
+/** les couches de la catégorie choisie, que la recherche parcourt */
+const pool = computed(() =>
+  (layers.value ?? []).filter((l) => category.value === null || l.category === category.value),
+)
 const matches = computed(() => {
   const words = fold(query.value).split(/\s+/).filter(Boolean)
-  return (layers.value ?? []).filter((l) => {
+  return pool.value.filter((l) => {
     const text = fold(`${l.name} ${l.dataset}`)
     return words.every((w) => text.includes(w))
   })
@@ -220,25 +233,37 @@ onBeforeUnmount(() => {
       class="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 print:hidden"
       @click.stop
     >
-      <MapIcon :size="26" class="text-slate-400" />
+      <Satellite v-if="block.suggest === 'satellite'" :size="26" class="text-slate-400" />
+      <MapIcon v-else :size="26" class="text-slate-400" />
       <button
         v-if="!layers"
         class="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
         :disabled="busy"
         @click="loadLayers"
       >
-        {{ busy ? t('map.loading') : t('map.chooseLayer') }}
+        {{ busy ? t('map.loading') : t(block.suggest === 'satellite' ? 'map.chooseSatellite' : 'map.chooseLayer') }}
       </button>
       <p v-else-if="!layers.length && !error" class="max-w-sm text-center text-sm text-slate-500">
         {{ t('map.noLayers') }}
       </p>
       <div v-else-if="layers.length" class="w-full max-w-md">
-        <input
-          v-model="query"
-          type="search"
-          :placeholder="t('map.search', { count: layers.length })"
-          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-sky-600"
-        />
+        <div class="flex gap-2">
+          <input
+            v-model="query"
+            type="search"
+            :placeholder="t('map.search', { count: pool.length })"
+            class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-sky-600"
+          />
+          <select
+            v-if="categories.length"
+            v-model="category"
+            class="max-w-40 rounded-lg border border-slate-300 bg-white py-2 ps-2 pe-7 text-sm focus:outline-2 focus:outline-sky-600"
+            :aria-label="t('map.category')"
+          >
+            <option :value="null">{{ t('map.allCategories') }}</option>
+            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.title }}</option>
+          </select>
+        </div>
         <ul class="mt-2 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white text-left">
           <li v-for="l in matches.slice(0, SHOWN)" :key="l.id">
             <button

@@ -2,6 +2,7 @@
 /** Nouveau modèle : le produit climweb qui accueillera ses numéros, et un point de
  *  départ parmi ceux du studio (templates.ts). */
 import { onMounted, ref } from 'vue'
+import { CloudSun, Image as ImageIcon, Map as MapIcon, Satellite } from 'lucide-vue-next'
 import * as api from '../api'
 import { t } from '../i18n'
 import { go, href } from '../router'
@@ -10,11 +11,15 @@ import { templates, type Template } from '../templates'
 import Breadcrumbs from '../components/studio/Breadcrumbs.vue'
 import StudioLayout from '../components/studio/StudioLayout.vue'
 
-/** les bulletins, puis les flashs médias : deux familles, deux formes d'aperçu */
+/** les bulletins, puis les flashs pour les réseaux sociaux : deux familles, deux formes
+ *  d'aperçu */
 const groups = [
   { kind: 'bulletin', title: 'chooser.startingPoint', hint: '', aspect: 'aspect-[3/4]' },
   { kind: 'flash', title: 'chooser.flashes', hint: 'chooser.flashesHint', aspect: 'aspect-square' },
 ].map((g) => ({ ...g, starters: templates.filter((s) => (s.kind ?? 'bulletin') === g.kind) }))
+
+/** ce que montrera l'image d'un flash, sur son aperçu */
+const ICONS = { satellite: Satellite, map: MapIcon, image: ImageIcon, forecast: CloudSun }
 
 const products = ref<api.ProductPage[]>([])
 const productId = ref<number | null>(null)
@@ -104,9 +109,11 @@ async function pick(starter: Template) {
                 <!-- dans un flash, la carte prend la place qui reste -->
                 <div
                   v-else-if="tok.t === 'img'"
-                  class="shrink-0 rounded-sm bg-slate-300"
+                  class="flex shrink-0 items-center justify-center rounded-sm bg-slate-300 text-white"
                   :class="g.kind === 'flash' ? 'flex-1' : 'h-10'"
-                />
+                >
+                  <component :is="ICONS[tok.icon]" v-if="tok.icon" :size="28" :stroke-width="1.5" />
+                </div>
                 <div v-else-if="tok.t === 'cols'" class="flex h-10 shrink-0 gap-1">
                   <div
                     v-for="(r, j) in tok.r"
