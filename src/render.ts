@@ -120,6 +120,7 @@ function block(b: Block, ctx: RenderContext): string {
         `data-tiles="${esc(b.tiles)}"`,
         b.time ? `data-time="${esc(b.time)}"` : '',
         b.bounds?.length === 4 ? `data-bounds="${esc(b.bounds.join(','))}"` : '',
+        b.basemap ? `data-basemap="${esc(b.basemap)}"` : '',
       ]
         .filter(Boolean)
         .join(' ')

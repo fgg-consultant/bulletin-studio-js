@@ -125,6 +125,8 @@ export interface MapBlock {
   legend: Legend | null
   bounds: number[] | null
   height: 'sm' | 'md' | 'lg'
+  /** l'id de son fond (basemaps.ts) : le document ne garde que lui */
+  basemap: string
   /** un départ de flash « Image satellite » : le sélecteur s'ouvre sur la catégorie
    *  satellite du catalogue, tant qu'aucune couche n'est choisie */
   suggest?: 'satellite'

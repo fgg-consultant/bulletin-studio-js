@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { Crop, Map as MapIcon, RefreshCw, Satellite } from 'lucide-vue-next'
+import { Crop, Layers, Map as MapIcon, RefreshCw, Satellite } from 'lucide-vue-next'
 import * as api from '../../api'
+import { basemapOf, BASEMAPS } from '../../basemaps'
 import { locale, t } from '../../i18n'
 import * as wms from '../../wms'
 import { legendHtml, MAP_HEIGHTS, mountMap, tileUrl, type Legend, type MountedMap } from '../../map'
@@ -18,6 +19,13 @@ const flash = computed(() => doc.kind === 'flash')
 const backdrop = computed(() => ui.backdropId === props.block.id)
 
 const SIZES = ['sm', 'md', 'lg'] as const
+
+/** le fond de la carte, l'un de ceux de la carte d'accueil de climweb ; un fond inconnu
+ *  s'affiche et se lit comme le défaut */
+const basemap = computed({
+  get: () => basemapOf(props.block.basemap).id,
+  set: (id: string) => (props.block.basemap = id),
+})
 
 const sorted = (times: string[] | undefined) => [...(times ?? [])].sort()
 
@@ -185,6 +193,7 @@ function draw() {
       time: props.block.time,
       bounds: props.block.bounds,
       boundaryTiles: config.value?.boundaryTilesUrl,
+      basemap: props.block.basemap,
     },
     // un flash exporte ce que l'on voit : son cadrage suit l'auteur, sans « Cadrer ici »
     {
@@ -197,7 +206,7 @@ function draw() {
 }
 
 watch(
-  () => [props.block.tiles, props.block.time, props.block.height] as const,
+  () => [props.block.tiles, props.block.time, props.block.height, props.block.basemap] as const,
   async () => {
     if (props.block.tiles && !config.value) config.value = await getConfig()
     draw()
@@ -306,6 +315,16 @@ onBeforeUnmount(() => {
           <option v-for="ts in timeOptions" :key="ts" :value="ts">{{ wms.timeLabel(ts, locale) }}</option>
         </select>
         <span v-else-if="timesLoading" class="text-xs text-slate-400">{{ t('map.loading') }}</span>
+        <label class="flex items-center gap-1 text-slate-500" :title="t('map.basemap')">
+          <Layers :size="12" aria-hidden="true" />
+          <select
+            v-model="basemap"
+            class="rounded border border-slate-200 py-1 ps-2 pe-7 text-xs text-slate-800 focus:outline-1 focus:outline-sky-600"
+            :aria-label="t('map.basemap')"
+          >
+            <option v-for="b in BASEMAPS" :key="b.id" :value="b.id">{{ t(`basemaps.${b.label}`) }}</option>
+          </select>
+        </label>
         <div v-if="!flash" class="flex rounded border border-slate-200 p-0.5">
           <button
             v-for="sz in SIZES"

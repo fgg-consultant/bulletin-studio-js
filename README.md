@@ -107,6 +107,14 @@ configurer au préalable. Choisir une couche fige dans le document ses tuiles, *
 et sa légende — un numéro archivé doit continuer d'afficher les données de sa décade.
 « Cadrer ici » fige le cadrage courant.
 
+- Le fond de carte se choisit par carte, parmi ceux du sélecteur de la carte d'accueil de
+  climweb, mêmes ids et mêmes sources (`src/basemaps.ts`, une copie : climweb ne les
+  expose que dans son bundle) : OpenFreeMap clair (le défaut), coloré ou sombre, gris
+  clair d'Esri, OpenTopoMap. Pas son « OSM Standard », dont les tuiles ne s'affichaient
+  pas. Le document ne garde que l'id. La couche et les frontières passent sous les noms
+  de lieux d'un fond vectoriel ; un fond qui ne se charge pas cède la place à un fond
+  uni.
+
 - Couche raster de geomanager : son TileJSON donne le chemin des tuiles et les dates.
 - Couche WMS (toutes celles du Data Helper) : le document garde le gabarit GetMap de
   geomanager tel quel, url absolue du service, `{bbox-epsg-3857}` rempli par maplibre et
@@ -120,7 +128,7 @@ et sa légende — un numéro archivé doit continuer d'afficher les données de
   couvrent que l'Europe).
 
 Sur la page publiée, chaque carte n'est qu'un `<div class="bs-map" data-tiles data-time
-data-bounds>` : `src/embed.ts` (une seconde entrée de build, quelques centaines d'octets)
+data-bounds data-basemap>` : `src/embed.ts` (une seconde entrée de build, quelques centaines d'octets)
 l'anime avec `src/map.ts`, le **même** code que l'éditeur. maplibre n'est pas empaqueté —
 climweb en sert un en global, chargé aussi bien par la page d'admin que par la page
 publique, donc jamais deux versions. La légende, elle, est du HTML statique : elle
@@ -136,7 +144,7 @@ prévision là où forecastmanager est installé. Le document garde, à côté d
 post) et `share` (l'image de la dernière publication).
 
 - `FlashCanvas.vue` montre le document en carré de 540 px : l'identité de l'organisation,
-  petite, sur une barre blanche en haut, le site et le crédit OpenStreetMap au pied — une
+  petite, sur une barre blanche en haut, le site et le crédit du fond de carte au pied — une
   image transférée de groupe en groupe doit dire d'où elle vient. La première carte ou
   image remplie (carte de prévision comprise) fait le fond de tout le carré sous la
   barre, sans légende ; le reste se pose dessus, le pied sur fond transparent, les blocs

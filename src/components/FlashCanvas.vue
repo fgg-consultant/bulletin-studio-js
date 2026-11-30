@@ -14,6 +14,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
 import { Megaphone, TriangleAlert } from 'lucide-vue-next'
 import { letterhead } from '../api'
+import { basemapCredits } from '../basemaps'
 import { t } from '../i18n'
 import { FLASH_CSS, FLASH_PIXELS } from '../share'
 import { doc, ui } from '../store'
@@ -25,10 +26,13 @@ const body = ref<HTMLElement | null>(null)
 /** le site, que l'on puisse vérifier un visuel qui circule */
 const site = location.host
 
-const hasMap = (blocks: Block[]): boolean =>
-  blocks.some((b) => (b.type === 'map' && b.tiles) || (b.type === 'columns' && b.columns.some(hasMap)))
-/** le fond OpenStreetMap exige son crédit, sur l'image même */
-const credit = computed(() => hasMap(doc.blocks))
+/** les fonds des cartes dessinées */
+const basemaps = (blocks: Block[]): string[] =>
+  blocks.flatMap((b) =>
+    b.type === 'map' && b.tiles ? [b.basemap] : b.type === 'columns' ? b.columns.flatMap(basemaps) : [],
+  )
+/** un fond de carte exige son crédit, sur l'image même : la carte n'y a pas le sien */
+const credit = computed(() => basemapCredits(basemaps(doc.blocks)).join(' · '))
 
 const identity = computed(() => !!(letterhead.logo || letterhead.flag || letterhead.text))
 
@@ -126,7 +130,7 @@ onBeforeUnmount(() => {
 
         <div class="bs-flash-foot">
           <span>{{ site }}</span>
-          <span v-if="credit">{{ t('flash.basemap') }}</span>
+          <span v-if="credit">{{ t('flash.basemap', { credit }) }}</span>
         </div>
       </div>
 

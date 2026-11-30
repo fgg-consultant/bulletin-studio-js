@@ -17,6 +17,7 @@ function hydrate() {
       time: el.dataset.time ?? null,
       bounds: bounds?.length === 4 && bounds.every(Number.isFinite) ? bounds : null,
       boundaryTiles,
+      basemap: el.dataset.basemap ?? null,
     })
   })
 }

@@ -4,6 +4,7 @@
  *  l'embed de l'autre, les deux dériveraient. maplibre n'est pas empaqueté — climweb
  *  en sert un en global (v4.1.1), celui de ses propres dashboards, chargé aussi bien
  *  par la page d'admin que par la page publique. */
+import { basemapOf, basemapStyle } from './basemaps'
 import { esc } from './esc'
 
 declare const maplibregl: any
@@ -31,26 +32,16 @@ export interface MapSpec {
   bounds: number[] | null
   /** frontières administratives du site — décor, pas contenu : injecté au rendu */
   boundaryTiles?: string | null
+  /** l'id du fond (basemaps.ts) ; sans lui, ou inconnu, le défaut */
+  basemap?: string | null
 }
 
-/** Fond clair, contrairement aux dashboards climweb qui sont sur fond sombre : un
- *  bulletin s'imprime, et une carte sur fond noir mange l'encre et passe mal en PDF.
- *
- *  ponytail: tuiles OSM publiques — sans clé, mais soumises à leur politique d'usage
- *  modéré. Pour une instance à fort trafic, basculer sur des tuiles auto-hébergées
- *  ou un fournisseur avec clé (les sous-domaines carto des dashboards, eux, exigent
- *  désormais une clé et rendent un filigrane « API KEY REQUIRED »). */
-const BASEMAP = {
+/** Un fond uni, quand celui choisi ne se charge pas (le site hors d'internet, le service
+ *  en panne) : la couche, qui est le contenu, s'affiche quand même. */
+const PLAIN = {
   version: 8,
-  sources: {
-    osm: {
-      type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      attribution: '© OpenStreetMap',
-    },
-  },
-  layers: [{ id: 'osm', source: 'osm', type: 'raster', minzoom: 0, maxzoom: 19 }],
+  sources: {},
+  layers: [{ id: 'bs-plain', type: 'background', paint: { 'background-color': '#e2e8f0' } }],
 }
 
 export const MAP_HEIGHTS = { sm: '220px', md: '340px', lg: '480px' }
@@ -106,11 +97,19 @@ export function mountMap(el: HTMLElement, spec: MapSpec, opts: MountOptions = {}
     return { destroy: () => {}, bounds: () => null, redraw: () => Promise.resolve() }
   }
 
+  const frame = spec.bounds?.length === 4 ? spec.bounds : null
   const map = new maplibregl.Map({
     container: el,
-    style: BASEMAP,
-    center: [0, 0],
-    zoom: 1,
+    style: basemapStyle(basemapOf(spec.basemap)),
+    ...(frame
+      ? {
+          bounds: [
+            [frame[0], frame[1]],
+            [frame[2], frame[3]],
+          ],
+          fitBoundsOptions: { padding: opts.padding ?? 20 },
+        }
+      : { center: [0, 0], zoom: 1 }),
     // sans ce drapeau le canvas WebGL est vidé après chaque frame, et l'impression
     // du bulletin sort des cartes blanches
     preserveDrawingBuffer: true,
@@ -118,7 +117,11 @@ export function mountMap(el: HTMLElement, spec: MapSpec, opts: MountOptions = {}
   })
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
 
-  map.on('load', () => {
+  // à chaque style chargé, le premier comme celui de secours : la couche et les
+  // frontières par-dessus le fond, mais sous ses noms de lieux (un style vectoriel en a),
+  // qui restent lisibles sur la couche
+  map.on('style.load', () => {
+    const labels = map.getStyle().layers.filter((l: { type: string }) => l.type === 'symbol')
     map.addSource('bs-layer', { type: 'raster', tiles: [tileUrl(spec)], tileSize: 256 })
     map.addLayer({ id: 'bs-layer', type: 'raster', source: 'bs-layer' })
 
@@ -141,16 +144,16 @@ export function mountMap(el: HTMLElement, spec: MapSpec, opts: MountOptions = {}
       )
     }
 
-    if (spec.bounds?.length === 4) {
-      const [w, s, e, n] = spec.bounds
-      map.fitBounds(
-        [
-          [w, s],
-          [e, n],
-        ],
-        { padding: opts.padding ?? 20, animate: false },
-      )
-    }
+    labels.forEach((l: { id: string }) => map.moveLayer(l.id))
+  })
+
+  // le style du fond n'a pas pu être lu : le fond uni (une erreur sans source, avant
+  // que le style soit là ; celles des tuiles, elles, en ont une)
+  let plain = false
+  map.on('error', (e: { sourceId?: string }) => {
+    if (plain || e.sourceId || map.isStyleLoaded()) return
+    plain = true
+    map.setStyle(PLAIN)
   })
 
   const bounds = () => {

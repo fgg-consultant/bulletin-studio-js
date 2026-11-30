@@ -16,6 +16,7 @@ import {
   Type,
 } from 'lucide-vue-next'
 import { hasForecast } from '../api'
+import { DEFAULT_BASEMAP } from '../basemaps'
 import { defaultBadges } from '../fields'
 import { t } from '../i18n'
 import { doc, ui, uid } from '../store'
@@ -55,7 +56,7 @@ const content: PaletteItem[] = [
     icon: MapIcon,
     create: () => ({
       id: uid(), type: 'map', layerId: null, layerTitle: '', tiles: null,
-      time: null, legend: null, bounds: null, height: 'md',
+      time: null, legend: null, bounds: null, height: 'md', basemap: DEFAULT_BASEMAP,
     }),
   },
   // la carte de prévision de climweb et la grille des villes : seulement là où

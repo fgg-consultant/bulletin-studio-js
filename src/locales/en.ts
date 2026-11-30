@@ -382,6 +382,7 @@ const en = {
     category: 'Category',
     allCategories: 'All categories',
     changeLayer: 'Change layer',
+    basemap: 'Base map',
     loading: 'Loading…',
     date: 'Map date',
     noGeomanager: 'Geomanager is not available on this site.',
@@ -394,6 +395,14 @@ const en = {
     layerLoading: 'Loading the layer…',
     layerEmpty: 'This layer has nothing to show here on this date.',
     layerError: 'The service did not send this layer’s image.',
+  },
+  /** les fonds d'une carte (basemaps.ts) */
+  basemaps: {
+    light: 'Light',
+    bright: 'Bright',
+    dark: 'Dark',
+    grey: 'Light grey (Esri)',
+    topo: 'Topographic (OpenTopoMap)',
   },
   forecast: {
     loading: 'Loading the forecast maps…',
@@ -498,7 +507,7 @@ const en = {
     forecastTitle: 'Today’s weather',
     forecastCaption: '🌤️ [Today’s weather in one or two sentences.]\n\n#[country] #weather',
     empty: 'Your flash is empty',
-    basemap: 'Base map © OpenStreetMap contributors',
+    basemap: 'Base map: {credit}',
     overflow: 'The content does not fit in the image: shorten the text or remove a block.',
     overflowConfirm: 'The content does not fit in the image: it will be cut off. Publish anyway?',
     size: 'Exported as a {size} × {size} px image, the square every network shows uncropped.',
