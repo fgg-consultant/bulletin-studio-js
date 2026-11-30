@@ -14,12 +14,31 @@ const FORECAST_CITIES = mount?.dataset.forecastCitiesUrl ?? ''
 
 /** le fuseau du site : celui du brouillon quotidien, pas forcément celui du navigateur */
 export const siteTimeZone = mount?.dataset.timeZone ?? ''
-/** l'identité de l'organisation (réglages climweb > Organisation), en tête du bulletin
- *  imprimé : logo, drapeau, et le texte que la barre de climweb met à côté */
+/** un compte de l'organisation, tel que le pied de page de climweb le liste */
+export interface SocialAccount {
+  name: string
+  url: string
+  /** une icône du sprite de l'admin Wagtail ; null si le compte n'en a pas d'existante */
+  icon: string | null
+}
+
+function socialAccounts(json: string | undefined): SocialAccount[] {
+  try {
+    const accounts: unknown = JSON.parse(json || '[]')
+    return Array.isArray(accounts) ? (accounts as SocialAccount[]) : []
+  } catch {
+    return []
+  }
+}
+
+/** l'identité de l'organisation (réglages climweb > Organisation) : en tête du bulletin
+ *  imprimé, logo, drapeau, et le texte que la barre de climweb met à côté ; à sa fin,
+ *  ses comptes sur les réseaux */
 export const letterhead = {
   logo: mount?.dataset.letterheadLogo ?? '',
   flag: mount?.dataset.letterheadFlag ?? '',
   text: mount?.dataset.letterheadText ?? '',
+  social: socialAccounts(mount?.dataset.letterheadSocial),
 }
 const CSRF = mount?.dataset.csrfToken ?? ''
 

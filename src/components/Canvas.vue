@@ -1,12 +1,34 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import draggable from 'vuedraggable'
 import { LayoutTemplate } from 'lucide-vue-next'
 import { letterhead } from '../api'
+import { HEADER_BG, isDark } from '../colors'
 import { t } from '../i18n'
+import { shortUrl } from '../links'
+import { finishPrint, placePdfFooter, resetPdfFooter } from '../print'
 import { doc, ui } from '../store'
 import BlockRenderer from './BlockRenderer.vue'
 
 const widths = { desktop: 'max-w-[980px]', pdf: 'max-w-[770px]', mobile: 'max-w-[420px]' }
+/** le site météo : celui de l'admin qui imprime, comme au pied d'un flash */
+const site = { url: `${location.origin}/`, label: shortUrl(location.origin) }
+/** le pied du PDF prend la couleur de l'en-tête du bulletin, et sa règle d'écriture */
+const footerBg = computed(() => doc.blocks.find((b) => b.type === 'header')?.bg ?? HEADER_BG)
+
+// au bas de la dernière page, le temps d'une impression (print.ts)
+const afterPrint = () => {
+  resetPdfFooter()
+  finishPrint()
+}
+onMounted(() => {
+  window.addEventListener('beforeprint', placePdfFooter)
+  window.addEventListener('afterprint', afterPrint)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeprint', placePdfFooter)
+  window.removeEventListener('afterprint', afterPrint)
+})
 </script>
 
 <template>
@@ -32,6 +54,36 @@ const widths = { desktop: 'max-w-[980px]', pdf: 'max-w-[770px]', mobile: 'max-w-
             <BlockRenderer :block="element" />
           </template>
         </draggable>
+        <!-- de même, au bas de la dernière page : l'organisation et ses contacts, le site et
+             les comptes que le pied de page de climweb donne à la page publique -->
+        <div class="bs-pdf-footer-spacer" aria-hidden="true" />
+        <footer
+          class="bs-pdf-footer"
+          :class="{ 'bs-pdf-footer-dark': isDark(footerBg) }"
+          :style="{ backgroundColor: footerBg, '--footer-bg': footerBg }"
+        >
+          <p v-if="letterhead.text" class="bs-pdf-footer-org">{{ letterhead.text }}</p>
+          <div class="bs-pdf-footer-contact">
+            <p class="bs-pdf-footer-title">{{ t('canvas.contact') }}</p>
+            <ul class="bs-pdf-footer-links">
+              <li>
+                <a :href="site.url" class="bs-pdf-footer-link">
+                  <svg class="bs-pdf-footer-icon" aria-hidden="true"><use href="#icon-site" /></svg>
+                  <span>{{ site.label }}</span>
+                </a>
+              </li>
+              <li v-for="account in letterhead.social" :key="account.url">
+                <a :href="account.url" :title="account.name" class="bs-pdf-footer-link">
+                  <svg v-if="account.icon" class="bs-pdf-footer-icon" aria-hidden="true">
+                    <use :href="`#icon-${account.icon}`" />
+                  </svg>
+                  <span v-else class="bs-pdf-footer-icon" aria-hidden="true" />
+                  <span>{{ shortUrl(account.url) }}</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </footer>
 
         <div
           v-if="doc.blocks.length === 0"

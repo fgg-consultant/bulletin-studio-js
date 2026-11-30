@@ -269,6 +269,7 @@ const ar: Catalog = {
     empty: 'نشرتك فارغة',
     emptyHint: 'اسحب كتلة من الشريط الجانبي للبدء.',
     dropHere: 'أفلِت هنا',
+    contact: 'اتصل بنا',
   },
   sidebar: {
     content: 'المحتوى',

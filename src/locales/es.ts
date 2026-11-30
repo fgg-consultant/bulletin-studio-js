@@ -270,6 +270,7 @@ const es: Catalog = {
     empty: 'Su boletín está vacío',
     emptyHint: 'Arrastre un bloque desde la barra lateral para empezar.',
     dropHere: 'Soltar aquí',
+    contact: 'Contacto',
   },
   sidebar: {
     content: 'Contenido',

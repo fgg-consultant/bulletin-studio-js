@@ -275,6 +275,8 @@ const en = {
     empty: 'Your bulletin is empty',
     emptyHint: 'Drag a block from the sidebar to start.',
     dropHere: 'Drop here',
+    /** au bas de la dernière page du PDF : le site et les comptes de l'organisation */
+    contact: 'Contact',
   },
   sidebar: {
     content: 'Content',

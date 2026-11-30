@@ -269,6 +269,7 @@ const pt: Catalog = {
     empty: 'O seu boletim está vazio',
     emptyHint: 'Arraste um bloco da barra lateral para começar.',
     dropHere: 'Largar aqui',
+    contact: 'Contacto',
   },
   sidebar: {
     content: 'Conteúdo',

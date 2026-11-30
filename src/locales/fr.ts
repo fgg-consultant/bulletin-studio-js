@@ -269,6 +269,7 @@ const fr: Catalog = {
     empty: 'Votre bulletin est vide',
     emptyHint: 'Glissez un bloc depuis la barre latérale pour commencer.',
     dropHere: 'Déposer ici',
+    contact: 'Contact',
   },
   sidebar: {
     content: 'Contenu',

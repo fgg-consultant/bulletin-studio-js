@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { CalendarPlus, Plus, X } from 'lucide-vue-next'
+import { isDark } from '../../colors'
 import { FIELDS, fieldLabel, type Field } from '../../fields'
 import { t } from '../../i18n'
 import { doc, uid } from '../../store'
@@ -15,10 +16,7 @@ const compact = computed(() => doc.kind === 'flash' && !props.selected)
 
 const swatches = ['#175243', '#0c4a6e', '#1e293b', '#7f1d1d', '#b45309', '#f1f5f9']
 
-const dark = computed(() => {
-  const [r = 0, g = 0, b = 0] = (props.block.bg.match(/\w\w/g) ?? []).map((h) => parseInt(h, 16))
-  return r * 0.299 + g * 0.587 + b * 0.114 < 140
-})
+const dark = computed(() => isDark(props.block.bg))
 
 // une date s'insère là où est le curseur, dans l'un des textes de l'en-tête : les
 // boutons ne prennent pas le focus (mousedown.prevent), le texte le garde

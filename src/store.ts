@@ -2,6 +2,7 @@ import { computed, nextTick, reactive, watch } from 'vue'
 import * as api from './api'
 import { siteToday, type IssueDates } from './fields'
 import { t } from './i18n'
+import { finishPrint, preparePrint } from './print'
 import { renderFlashHtml, renderHtml } from './render'
 import { captureFlash, firstImageId } from './share'
 import type { Block, Cadence, FlashShare, Kind } from './types'
@@ -317,12 +318,18 @@ export function pastePlain(e: ClipboardEvent) {
   document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') ?? '')
 }
 
-// impression native du navigateur : la feuille de style @media print force le rendu « pdf »
+// impression native du navigateur : la feuille de style @media print force le rendu « pdf » ;
+// avant, les cartes redessinées à leur taille sur papier (print.ts)
 export async function exportPdf() {
   ui.selectedId = null
   ui.hoverId = null
   await nextTick()
-  window.print()
+  await preparePrint()
+  try {
+    window.print()
+  } finally {
+    finishPrint() // déjà fait par `afterprint` là où print() attend la fin de l'impression
+  }
 }
 
 export function exportJson() {

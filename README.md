@@ -90,7 +90,8 @@ Block = header { eyebrow, title, subtitle, badges[], bg }
   `src/content.css` — la même feuille des deux côtés.
 - « Exporter PDF » passe par l'impression native du navigateur (la feuille `@media print`
   force le rendu « pdf » et masque le chrome d'édition). `@page { margin: 0 }` supprime les
-  en-têtes/pieds injectés par le navigateur ; la respiration vient d'un padding en mm.
+  en-têtes/pieds injectés par le navigateur ; la respiration vient d'un padding en mm,
+  répété en haut et en bas de chaque page (`box-decoration-break: clone`).
 - 3 modes d'aperçu : desktop (980 px, colonnes libres), pdf (770 px, 2 colonnes max — les
   rangées de 3+ se replient), mobile (420 px, tout empilé).
 - Les images passent par la bibliothèque climweb (`api/images/`) : le bloc image
