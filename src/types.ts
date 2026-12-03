@@ -31,6 +31,7 @@ export type BlockType =
   | 'divider'
   | 'spacer'
   | 'columns'
+  | 'animation'
 
 export interface TableBlock {
   id: string
@@ -141,6 +142,37 @@ export interface MapBlock {
   suggest?: 'satellite'
 }
 
+/** Une animation : une couche du catalogue, ses dates l'une après l'autre. Réservée aux
+ *  flashs : leur image devient un GIF du carré entier, une image par date
+ *  (animation/record.ts). Le bloc ne garde que la recette — la couche, ses dates, la
+ *  vitesse ; jamais le GIF, qui est l'image du flash. */
+export interface AnimationBlock {
+  id: string
+  type: 'animation'
+  layerId: string | null
+  layerTitle: string
+  /** comme MapBlock : chemin des tuiles, ou gabarit GetMap d'un WMS avec {time} */
+  tiles: string | null
+  /** le nombre d'images voulu ; `times` en a moins quand le service n'offre pas assez
+   *  de dates */
+  frames: number
+  /** vrai : les dates les plus récentes du service, relues à l'ouverture d'un brouillon
+   *  — un numéro fait d'un modèle anime les siennes, pas celles du modèle. Faux :
+   *  l'auteur a choisi la dernière image, `times` ne bouge plus */
+  latest: boolean
+  /** les dates des images, de la plus ancienne à la plus récente, figées à la dernière
+   *  lecture du service : un flash rouvert rejoue les siennes */
+  times: string[]
+  /** le temps de chaque image, en ms ; la dernière dure plus (animation/steps.ts) */
+  delay: number
+  bounds: number[] | null
+  /** l'id de son fond (basemaps.ts) */
+  basemap: string
+  /** le départ « Animation satellite » : le sélecteur s'ouvre sur la catégorie
+   *  satellite du catalogue */
+  suggest?: 'satellite'
+}
+
 /** La carte de prévision dessinée par climweb après chaque pull de prévisions.
  *  Dans un modèle, le bloc n'est qu'une recette ; un numéro y fige l'image du jour,
  *  promue dans la bibliothèque climweb — la carte du serveur, elle, est redessinée
@@ -218,3 +250,4 @@ export type Block =
   | MapBlock
   | ForecastBlock
   | CitiesBlock
+  | AnimationBlock

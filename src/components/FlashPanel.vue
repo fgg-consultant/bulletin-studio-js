@@ -9,8 +9,18 @@ import { computed, ref, watch } from 'vue'
 import { Check, ClipboardCopy, Download, Image as ImageIcon, Share2 } from 'lucide-vue-next'
 import { letterhead } from '../api'
 import { t } from '../i18n'
-import { canCopyImage, canShareFiles, copyImage, download, FLASH_PIXELS, shareFile } from '../share'
-import { captureCurrent, doc, fileName, issueDates } from '../store'
+import {
+  canCopyImage,
+  canShareFiles,
+  copyImage,
+  download,
+  extensionOf,
+  FLASH_GIF_PIXELS,
+  FLASH_PIXELS,
+  isAnimated,
+  shareFile,
+} from '../share'
+import { captureCurrent, doc, fileName, issueDates, ui } from '../store'
 import CaptionEditor from './CaptionEditor.vue'
 
 type Action = 'share' | 'copyImage' | 'copyText' | 'download'
@@ -21,7 +31,9 @@ const done = ref<Action | null>(null)
 const error = ref<string | null>(null)
 
 const canShare = canShareFiles()
-const canCopy = canCopyImage()
+/** un flash animé est un GIF, que le presse-papier ne prend pas (share.ts) */
+const animated = computed(() => isAnimated(doc.blocks))
+const canCopy = computed(() => canCopyImage() && !animated.value)
 
 /** le texte du post, suivi du lien de la page une fois le flash publié */
 const link = computed(() => (doc.url ? new URL(doc.url, location.origin).href : ''))
@@ -41,13 +53,19 @@ function image(): Promise<Blob> {
   return cached.blob
 }
 
-const name = () => `${fileName()}.png`
+const name = (blob: Blob) => `${fileName()}.${extensionOf(blob)}`
 const ACTIONS: Record<Action, () => Promise<unknown>> = {
-  share: async () => shareFile(await image(), name(), postText.value),
+  share: async () => {
+    const blob = await image()
+    return shareFile(blob, name(blob), postText.value)
+  },
   // la promesse part telle quelle dans le presse-papier, dans le clic (share.ts)
   copyImage: () => copyImage(image()),
   copyText: () => navigator.clipboard.writeText(postText.value),
-  download: async () => download(await image(), name()),
+  download: async () => {
+    const blob = await image()
+    download(blob, name(blob))
+  },
 }
 
 let doneTimer: ReturnType<typeof setTimeout> | undefined
@@ -86,16 +104,17 @@ const rows = computed<Row[]>(() => [
   ...(canShare
     ? [{ key: 'share', icon: Share2, tone: 'bg-sky-700 text-white', label: t('flash.shareNative'), sub: t('flash.shareNativeSub'), done: '' } as Row]
     : []),
-  ...(canCopy
+  ...(canCopy.value
     ? [{ key: 'copyImage', icon: ImageIcon, tone: 'bg-emerald-100 text-emerald-700', label: t('flash.copyImage'), sub: t('flash.copyImageSub'), done: t('flash.imageCopied'), step: 1 } as Row]
     : []),
   {
     key: 'copyText', icon: ClipboardCopy, tone: 'bg-emerald-100 text-emerald-700', label: t('flash.copyText'),
-    sub: t('flash.copyTextSub'), done: t('flash.textCopied'), step: canCopy ? 2 : undefined,
+    sub: t('flash.copyTextSub'), done: t('flash.textCopied'), step: canCopy.value ? 2 : undefined,
   },
   {
     key: 'download', icon: Download, tone: 'bg-slate-100 text-slate-600', label: t('flash.download'),
-    sub: t('flash.downloadSub', { size: FLASH_PIXELS }), done: t('flash.downloaded'),
+    sub: animated.value ? t('flash.downloadSubGif', { size: FLASH_GIF_PIXELS }) : t('flash.downloadSub', { size: FLASH_PIXELS }),
+    done: t('flash.downloaded'),
   },
 ])
 </script>
@@ -140,7 +159,7 @@ const rows = computed<Row[]>(() => [
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-semibold text-slate-800">{{ r.label }}</span>
             <span class="block text-xs" :class="done === r.key ? 'text-emerald-700' : 'text-slate-500'">
-              {{ busy === r.key ? t('flash.capturing') : done === r.key && r.done ? r.done : r.sub }}
+              {{ busy === r.key ? (ui.recording ? t('animation.recording', ui.recording) : t('flash.capturing')) : done === r.key && r.done ? r.done : r.sub }}
             </span>
           </span>
           <span

@@ -4,6 +4,7 @@ import { Copy, GripVertical, Trash2 } from 'lucide-vue-next'
 import { t } from '../i18n'
 import { duplicateBlock, removeBlock, ui } from '../store'
 import type { Block } from '../types'
+import AnimationBlock from './blocks/AnimationBlock.vue'
 import ButtonBlock from './blocks/ButtonBlock.vue'
 import CitiesBlock from './blocks/CitiesBlock.vue'
 // récursif : ColumnsBlock rend ses blocs avec BlockRenderer. Sans risque en import
@@ -35,6 +36,7 @@ const comps: Record<Block['type'], Component> = {
   divider: DividerBlock,
   spacer: SpacerBlock,
   columns: ColumnsBlock,
+  animation: AnimationBlock,
 }
 
 const selected = computed(() => ui.selectedId === props.block.id)

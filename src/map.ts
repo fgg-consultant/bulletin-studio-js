@@ -34,6 +34,9 @@ export interface MapSpec {
   boundaryTiles?: string | null
   /** l'id du fond (basemaps.ts) ; sans lui, ou inconnu, le défaut */
   basemap?: string | null
+  /** une animation : les dates de ses images, une couche chacune, dont une seule se voit
+   *  à la fois (MountedMap.showFrame) ; `time` est alors ignoré */
+  frames?: string[]
 }
 
 /** Un fond uni, quand celui choisi ne se charge pas (le site hors d'internet, le service
@@ -63,6 +66,18 @@ export const tileUrl = (spec: MapSpec) =>
         : spec.tiles,
   )
 
+/** la couche de données, ou celles d'une animation (`bs-layer-0`…) */
+const DATA = 'bs-layer'
+const isData = (sourceId?: string) => !!sourceId?.startsWith(DATA)
+
+/** Les couches de données : une par image d'une animation, sinon une seule. Celles d'une
+ *  animation se chargent toutes d'emblée — une couche transparente charge ses tuiles
+ *  comme une autre —, et passer d'une image à la suivante n'attend plus rien. */
+const dataLayers = (spec: MapSpec) =>
+  spec.frames?.length
+    ? spec.frames.map((time, i) => ({ id: `${DATA}-${i}`, url: tileUrl({ ...spec, time }) }))
+    : [{ id: DATA, url: tileUrl(spec) }]
+
 export interface MountedMap {
   destroy: () => void
   /** cadrage courant [ouest, sud, est, nord], pour le figer dans le document */
@@ -71,6 +86,9 @@ export interface MountedMap {
    *  canvas redimensionné est vidé, et l'observateur de taille ne le redessine qu'à la
    *  frame suivante. */
   redraw: () => Promise<void>
+  /** une animation : montre son image `i` seule ; tenue une fois dessinée, tuiles de
+   *  toutes les images chargées. Sans effet sur une carte d'une seule date. */
+  showFrame: (i: number) => Promise<void>
 }
 
 /** les cartes montées, par conteneur : la capture d'un flash attend les siennes */
@@ -94,7 +112,7 @@ export interface MountOptions {
 export function mountMap(el: HTMLElement, spec: MapSpec, opts: MountOptions = {}): MountedMap {
   if (typeof maplibregl === 'undefined') {
     el.classList.add('bs-map-missing')
-    return { destroy: () => {}, bounds: () => null, redraw: () => Promise.resolve() }
+    return { destroy: () => {}, bounds: () => null, redraw: () => Promise.resolve(), showFrame: () => Promise.resolve() }
   }
 
   const frame = spec.bounds?.length === 4 ? spec.bounds : null
@@ -117,13 +135,21 @@ export function mountMap(el: HTMLElement, spec: MapSpec, opts: MountOptions = {}
   })
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
 
+  const data = dataLayers(spec)
+  /** l'image d'une animation qui se voit */
+  let shown = 0
+  // une image d'animation remplace la précédente d'un coup, sans fondu
+  const paint = (i: number) => (spec.frames ? { 'raster-opacity': i === shown ? 1 : 0, 'raster-fade-duration': 0 } : {})
+
   // à chaque style chargé, le premier comme celui de secours : la couche et les
   // frontières par-dessus le fond, mais sous ses noms de lieux (un style vectoriel en a),
   // qui restent lisibles sur la couche
   map.on('style.load', () => {
     const labels = map.getStyle().layers.filter((l: { type: string }) => l.type === 'symbol')
-    map.addSource('bs-layer', { type: 'raster', tiles: [tileUrl(spec)], tileSize: 256 })
-    map.addLayer({ id: 'bs-layer', type: 'raster', source: 'bs-layer' })
+    data.forEach(({ id, url }, i) => {
+      map.addSource(id, { type: 'raster', tiles: [url], tileSize: 256 })
+      map.addLayer({ id, type: 'raster', source: id, paint: paint(i) })
+    })
 
     if (spec.boundaryTiles) {
       map.addSource('bs-boundary', { type: 'vector', tiles: [absolute(spec.boundaryTiles)] })
@@ -170,12 +196,12 @@ export function mountMap(el: HTMLElement, spec: MapSpec, opts: MountOptions = {}
   if (onStatus) {
     let failed = false
     map.on('sourcedataloading', (e: { sourceId?: string }) => {
-      if (e.sourceId !== 'bs-layer') return
+      if (!isData(e.sourceId)) return
       failed = false
       onStatus('loading')
     })
     map.on('error', (e: { sourceId?: string }) => {
-      if (e.sourceId === 'bs-layer') failed = true
+      if (isData(e.sourceId)) failed = true
     })
     map.on('idle', () => onStatus(failed ? 'error' : 'ready'))
   }
@@ -199,6 +225,16 @@ export function mountMap(el: HTMLElement, spec: MapSpec, opts: MountOptions = {}
         map.resize()
         map.triggerRepaint()
       }),
+    showFrame: (i) => {
+      if (!spec.frames) return Promise.resolve()
+      shown = i
+      // avant le style chargé, `style.load` posera l'opacité de `shown`
+      data.forEach(({ id }, k) => map.getLayer(id) && map.setPaintProperty(id, 'raster-opacity', k === i ? 1 : 0))
+      return new Promise((done) => {
+        map.once('idle', () => done())
+        map.triggerRepaint()
+      })
+    },
   }
   mountedMaps.set(el, mounted)
   return mounted

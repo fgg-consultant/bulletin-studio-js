@@ -193,3 +193,20 @@ export function timeLabel(value: string, locale: string): string {
     ...(midnight ? {} : { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }),
   }).format(d)
 }
+
+/** Les libellés courts d'une suite de dates, pour les lire côte à côte (les images d'une
+ *  animation) : l'heure seule quand elles tombent toutes le même jour, le jour seul
+ *  quand elles sont toutes à minuit, sinon les deux. UTC, comme `timeLabel`. */
+export function stepLabels(values: string[], locale: string): string[] {
+  const dates = values.map(parse)
+  const valid = dates.filter((d): d is Date => d !== null)
+  const midnight = valid.every((d) => d.getUTCHours() === 0 && d.getUTCMinutes() === 0)
+  const oneDay = new Set(valid.map((d) => d.toISOString().slice(0, 10))).size <= 1
+  const day = { day: 'numeric', month: 'short' } as const
+  const hour = { hour: '2-digit', minute: '2-digit' } as const
+  const format = new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
+    ...(midnight ? day : oneDay ? hour : { ...day, ...hour }),
+  })
+  return values.map((v, i) => (dates[i] ? format.format(dates[i]) : v))
+}

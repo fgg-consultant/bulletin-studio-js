@@ -478,11 +478,11 @@ select.bs-input {
   margin-top: 10px;
 }
 
-/* cartes et images : elles s'étirent dans la hauteur qui reste ; une image s'y loge
-   entière, sans être rognée. Seulement une fois remplies : un bloc encore vide garde
-   la taille de son invite, et disparaît de l'image exportée */
-.bs-flash-blocks > :is([data-block-type='map'], [data-block-type='forecast'], [data-block-type='image']):has(.bs-map, img),
-.bs-flash-blocks > :is([data-block-type='map'], [data-block-type='forecast'], [data-block-type='image']):has(.bs-map, img) > div:not(.bs-block-tools),
+/* cartes, animations et images : elles s'étirent dans la hauteur qui reste ; une image
+   s'y loge entière, sans être rognée. Seulement une fois remplies : un bloc encore vide
+   garde la taille de son invite, et disparaît de l'image exportée */
+.bs-flash-blocks > :is([data-block-type='map'], [data-block-type='animation'], [data-block-type='forecast'], [data-block-type='image']):has(.bs-map, img),
+.bs-flash-blocks > :is([data-block-type='map'], [data-block-type='animation'], [data-block-type='forecast'], [data-block-type='image']):has(.bs-map, img) > div:not(.bs-block-tools),
 .bs-flash-blocks > :is([data-block-type='forecast'], [data-block-type='image']) figure {
   flex: 1 1 0;
   min-height: 0;
@@ -639,6 +639,43 @@ select.bs-input {
   box-shadow: 0 1px 3px rgb(2 8 23 / 0.12);
 }
 
+/* la date de l'image d'une animation (AnimationBlock.vue), écrite sur elle et capturée
+   avec : une animation sans ses dates ne se lit pas. En bas, au-dessus du pied du
+   carré quand l'animation en fait le fond ; la barre dit où en est la boucle */
+.bs-anim-time {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 8px;
+  bottom: 8px;
+  margin: 0;
+  padding: 4px 9px 5px;
+  border-radius: 6px;
+  background: rgb(15 23 42 / 0.82);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.bs-flash-full [data-backdrop] .bs-anim-time {
+  inset-inline-start: 12px;
+  bottom: 26px;
+}
+.bs-anim-bar {
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.3);
+}
+.bs-anim-bar > i {
+  display: block;
+  height: 100%;
+  background: #fff;
+}
+
 /* l'état de la couche d'une carte (MapBlock.vue) : éditeur seulement */
 .bs-map-state {
   position: absolute;
@@ -714,7 +751,7 @@ select.bs-input {
 .bs-capturing .bs-placeholder,
 .bs-capturing .bs-forecast-preview,
 .bs-capturing .maplibregl-control-container,
-.bs-capturing .bs-flash-blocks > :is([data-block-type='map'], [data-block-type='forecast'], [data-block-type='image']):not(:has(.bs-map, img)) {
+.bs-capturing .bs-flash-blocks > :is([data-block-type='map'], [data-block-type='animation'], [data-block-type='forecast'], [data-block-type='image']):not(:has(.bs-map, img)) {
   display: none !important;
 }
 .bs-capturing [contenteditable][data-placeholder]:empty::before,

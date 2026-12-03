@@ -146,7 +146,7 @@ s'imprime et ne dépend d'aucun script.
 Le second genre de modèle (`kind: 'flash'`, « Social media flash » dans l'interface) :
 une image carrée pour les réseaux sociaux et le texte de son post. Ses départs, un par
 média (`templates.ts`) : image satellite (le sélecteur de couches s'ouvre sur la
-catégorie satellite du catalogue), carte, tableau, image de l'auteur, et la carte de
+catégorie satellite du catalogue), animation satellite, carte, tableau, image de l'auteur, et la carte de
 prévision là où forecastmanager est installé. Le document garde, à côté des blocs, `caption` (le texte du
 post) et `share` (l'image de la dernière publication).
 
@@ -183,6 +183,17 @@ post) et `share` (l'image de la dernière publication).
   traduite, recherche en anglais. La rangée des favoris commence par la météo.
 - Publier capture l'image, la verse dans la bibliothèque (collection « Media flashes ») ;
   le html du flash est cette image puis le texte du post.
+- Un bloc **animation** (palette d'un flash seulement) fait de l'image un GIF animé :
+  une couche du catalogue, ses dates l'une après l'autre (2 à 24 images, la dernière
+  tenue plus longtemps), les plus récentes — relues à l'ouverture d'un brouillon — ou
+  jusqu'à une date choisie. Le document ne garde que la recette (`AnimationBlock` dans
+  `types.ts`). `src/animation/` : `steps.ts` les dates et leur cadence (pur),
+  `player.ts` la lecture et l'enregistrement image par image, `record.ts` la capture
+  du carré à chaque date, `gif.ts` l'encodage (gifenc, chargé à la demande). La carte
+  monte une couche par date (`map.ts`, `frames` et `showFrame`) : toutes chargées
+  d'emblée, passer de l'une à l'autre n'attend rien. Le GIF fait 720 px (sans
+  compression d'une image à l'autre, 24 images à 1080 px passeraient le plafond de
+  wagtail) ; le presse-papier ne prend que du PNG, « Copier l'image » disparaît.
 
 Un bulletin, lui, donne à l'aperçu de son lien (l'og:image de climweb) sa première image
 ou carte de prévision (`firstImageId`, envoyé en `shareImage` à chaque enregistrement).
@@ -202,6 +213,8 @@ src/
   render.ts                 document → HTML publié
   map.ts                    rendu d'une carte, partagé éditeur / page publiée
   wms.ts                    dates et légende d'une couche WMS, lues dans les capabilities
+  layers.ts                 couches du catalogue geomanager : tuiles, dates, légende (cartes et animations)
+  animation/                l'animation d'un flash : dates (steps), lecture (player), capture (record), GIF (gif)
   embed.ts                  hydratation des cartes sur la page publiée
   share.ts                  capture d'un flash, image d'aperçu d'un lien, presse-papier et partage
   whatsapp.ts               le texte du post d'un flash, au format WhatsApp : lecture, écriture, html
@@ -226,6 +239,8 @@ src/
     Canvas.vue              la page en construction
     FlashCanvas.vue         le carré d'un flash réseaux sociaux
     FlashPanel.vue          le texte du post et le partage d'un flash
+    LayerPicker.vue         le choix d'une couche du catalogue (carte, animation)
+    AnimationSettings.vue   les réglages d'une animation : dates, nombre d'images, vitesse
     CaptionEditor.vue       l'éditeur du texte du post, au format WhatsApp
     BlockRenderer.vue       cadre commun d'un bloc (sélection, déplacer/dupliquer/supprimer)
     TextToolbar.vue         barre de formatage Lexical du bloc sélectionné

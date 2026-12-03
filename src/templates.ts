@@ -8,6 +8,7 @@ import {
   type ElementNode,
   type LexicalNode,
 } from 'lexical'
+import { newAnimation } from './animation/block'
 import { hasForecast } from './api'
 import { DEFAULT_BASEMAP } from './basemaps'
 import { AS_FIELDS, defaultBadges } from './fields'
@@ -102,7 +103,7 @@ export type PreviewToken =
   | { t: 'band' }
   | { t: 'title' }
   | { t: 'text' }
-  | { t: 'img'; icon?: 'satellite' | 'map' | 'image' | 'forecast' }
+  | { t: 'img'; icon?: 'satellite' | 'map' | 'image' | 'forecast' | 'animation' }
   | { t: 'cols'; r: number[] }
   | { t: 'table' }
 
@@ -297,8 +298,8 @@ export const templates: Template[] = [
       ]
     : []),
   // Les flashs pour les réseaux sociaux : une image carrée et le texte de son post,
-  // pour WhatsApp, Facebook, X… Un départ par média : l'image satellite, une carte
-  // du catalogue, un tableau, l'image de l'auteur. Sur l'image, le bandeau dit quoi
+  // pour WhatsApp, Facebook, X… Un départ par média : l'image satellite, son animation
+  // (un GIF), une carte du catalogue, un tableau, l'image de l'auteur. Sur l'image, le bandeau dit quoi
   // et quand, la carte ou l'image fait le fond ; ce qui se passe et que faire est dans
   // le post, la légende de l'image sur WhatsApp. [Entre crochets] : ce que chaque
   // flash remplace.
@@ -310,6 +311,15 @@ export const templates: Template[] = [
     caption: t('flash.satelliteCaption'),
     preview: [{ t: 'band' }, { t: 'img', icon: 'satellite' }],
     make: () => [flashHeader(t('flash.satelliteTitle'), '#1e293b'), map('satellite')],
+  },
+  {
+    key: 'flash-animation',
+    kind: 'flash',
+    label: t('starters.flashAnimation'),
+    name: t('starters.flashAnimation'),
+    caption: t('flash.animationCaption'),
+    preview: [{ t: 'band' }, { t: 'img', icon: 'animation' }],
+    make: () => [flashHeader(t('flash.animationTitle'), '#1e293b'), newAnimation(uid(), 'satellite')],
   },
   {
     key: 'flash-map',

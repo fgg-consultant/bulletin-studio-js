@@ -21,6 +21,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "emoji-picker-element": "^1.29.1",
     "emoji-picker-element-data": "^1.8.0",
+    "gifenc": "^1.0.3",
     "lexical": "^0.47.0",
     "lucide-vue-next": "^1.0.0",
     "modern-screenshot": "^4.7.0",

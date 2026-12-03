@@ -2,7 +2,7 @@
 /** Nouveau modèle : le produit climweb qui accueillera ses numéros, et un point de
  *  départ parmi ceux du studio (templates.ts). */
 import { onMounted, ref } from 'vue'
-import { CloudSun, Image as ImageIcon, Map as MapIcon, Satellite } from 'lucide-vue-next'
+import { CloudSun, Film, Image as ImageIcon, Map as MapIcon, Satellite } from 'lucide-vue-next'
 import * as api from '../api'
 import { t } from '../i18n'
 import { go, href } from '../router'
@@ -19,7 +19,7 @@ const groups = [
 ].map((g) => ({ ...g, starters: templates.filter((s) => (s.kind ?? 'bulletin') === g.kind) }))
 
 /** ce que montrera l'image d'un flash, sur son aperçu */
-const ICONS = { satellite: Satellite, map: MapIcon, image: ImageIcon, forecast: CloudSun }
+const ICONS = { satellite: Satellite, map: MapIcon, image: ImageIcon, forecast: CloudSun, animation: Film }
 
 const products = ref<api.ProductPage[]>([])
 const productId = ref<number | null>(null)

@@ -15,17 +15,20 @@
  *  les blocs s'empilent sur fond blanc. */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
-import { Megaphone, TriangleAlert } from 'lucide-vue-next'
+import { Film, Megaphone, TriangleAlert } from 'lucide-vue-next'
 import { letterhead } from '../api'
 import { basemapCredits } from '../basemaps'
 import { shownIdentity } from '../identity'
 import { t } from '../i18n'
-import { FLASH_CSS, FLASH_PIXELS } from '../share'
+import { FLASH_CSS, FLASH_GIF_PIXELS, FLASH_PIXELS, isAnimated } from '../share'
 import { doc, ui } from '../store'
 import type { Block } from '../types'
 import BlockRenderer from './BlockRenderer.vue'
 
 const body = ref<HTMLElement | null>(null)
+
+/** une animation : l'image exportée est un GIF (share.ts) */
+const animated = computed(() => isAnimated(doc.blocks))
 
 /** le site, que l'on puisse vérifier un visuel qui circule */
 const site = location.host
@@ -33,7 +36,11 @@ const site = location.host
 /** les fonds des cartes dessinées */
 const basemaps = (blocks: Block[]): string[] =>
   blocks.flatMap((b) =>
-    b.type === 'map' && b.tiles ? [b.basemap] : b.type === 'columns' ? b.columns.flatMap(basemaps) : [],
+    (b.type === 'map' || b.type === 'animation') && b.tiles
+      ? [b.basemap]
+      : b.type === 'columns'
+        ? b.columns.flatMap(basemaps)
+        : [],
   )
 /** un fond de carte exige son crédit, sur l'image même : la carte n'y a pas le sien */
 const credit = computed(() => basemapCredits(basemaps(doc.blocks)).join(' · '))
@@ -46,7 +53,8 @@ const overlay = computed(() => shown.value.any && doc.identity.placement === 'ov
 /** Le fond, lu dans le DOM plutôt que dans le document : une carte de prévision de
  *  modèle n'est qu'un aperçu que son bloc charge, et un bloc encore vide (son invite)
  *  ne fait pas un fond. */
-const MEDIA = ':scope > :is([data-block-type="map"], [data-block-type="forecast"], [data-block-type="image"])'
+const MEDIA =
+  ':scope > :is([data-block-type="map"], [data-block-type="animation"], [data-block-type="forecast"], [data-block-type="image"])'
 function findBackdrop() {
   const list = body.value?.querySelector('.bs-flash-blocks')
   const el = list && [...list.querySelectorAll<HTMLElement>(MEDIA)].find((b) => b.querySelector('.bs-map, figure img'))
@@ -162,8 +170,15 @@ onBeforeUnmount(() => {
       >
         <TriangleAlert :size="14" class="shrink-0" /> {{ t('flash.overflow') }}
       </p>
+      <p
+        v-if="ui.recording"
+        class="flex max-w-[540px] items-center gap-1.5 rounded-md bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-800"
+        role="status"
+      >
+        <Film :size="14" class="shrink-0" /> {{ t('animation.recording', ui.recording) }}
+      </p>
       <p class="max-w-[540px] text-center text-xs text-slate-400">
-        {{ t('flash.size', { size: FLASH_PIXELS }) }}
+        {{ animated ? t('flash.sizeGif', { size: FLASH_GIF_PIXELS }) : t('flash.size', { size: FLASH_PIXELS }) }}
         <template v-if="identity"><br />{{ t('flash.identity') }}</template>
       </p>
     </div>

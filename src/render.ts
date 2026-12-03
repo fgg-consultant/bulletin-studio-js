@@ -134,6 +134,10 @@ function block(b: Block, ctx: RenderContext): string {
         .join('')
       return `<div class="bs-cols${b.columns.length > 2 ? ' bs-cols-many' : ''}">${cols}</div>`
     }
+    case 'animation':
+      // un flash seulement, dont la page publie l'image capturée (renderFlashHtml) :
+      // son GIF, pas ses blocs
+      return ''
   }
 }
 

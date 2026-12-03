@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Crop, Layers, Map as MapIcon, RefreshCw, Satellite } from 'lucide-vue-next'
-import * as api from '../../api'
+import type * as api from '../../api'
 import { basemapOf, BASEMAPS } from '../../basemaps'
 import { locale, t } from '../../i18n'
+import { findLayer, layerData, legendOf, mapConfig } from '../../layers'
 import * as wms from '../../wms'
-import { legendHtml, MAP_HEIGHTS, mountMap, tileUrl, type Legend, type MountedMap } from '../../map'
+import { legendHtml, MAP_HEIGHTS, mountMap, tileUrl, type MountedMap } from '../../map'
 import { FLASH_PIXEL_RATIO } from '../../share'
 import { doc, ui } from '../../store'
 import type { MapBlock } from '../../types'
+import LayerPicker from '../LayerPicker.vue'
 
 const props = defineProps<{ block: MapBlock; selected: boolean }>()
 
@@ -27,109 +29,26 @@ const basemap = computed({
   set: (id: string) => (props.block.basemap = id),
 })
 
-const sorted = (times: string[] | undefined) => [...(times ?? [])].sort()
-
 const canvas = ref<HTMLElement | null>(null)
 const mounted = shallowRef<MountedMap | null>(null)
-const error = ref<string | null>(null)
-const busy = ref(false)
 
-const layers = ref<api.GeoLayer[] | null>(null)
 const times = ref<string[]>([])
 const config = shallowRef<api.MapConfig | null>(null)
-
-/** La config carte est la même pour tout le document : une requête, partagée. */
-let configOnce: Promise<api.MapConfig> | null = null
-const getConfig = () => (configOnce ??= api.mapConfig())
-
-async function loadLayers() {
-  busy.value = true
-  try {
-    const cfg = (config.value = await getConfig())
-    layers.value = cfg.datasetsUrl ? await api.listLayers(cfg.datasetsUrl) : []
-    error.value = cfg.datasetsUrl ? null : t('map.noGeomanager')
-    if (props.block.suggest === 'satellite' && category.value === null)
-      category.value = api.satelliteCategory(cfg.categories)?.id ?? null
-  } catch (e) {
-    error.value = (e as Error).message
-  } finally {
-    busy.value = false
-  }
-}
-
-/** Le catalogue compte des centaines de couches (487 sur un site du Data Helper) : on
- *  les cherche par mots, dans leur nom et celui de leur jeu de données, accents
- *  ignorés, et par catégorie — celle des images satellite d'emblée pour un départ
- *  « Image satellite ». */
-const SHOWN = 80
-const query = ref('')
-const category = ref<number | null>(null)
-/** les catégories qui ont des couches à dessiner, dans l'ordre du site */
-const categories = computed(() => {
-  const used = new Set((layers.value ?? []).map((l) => l.category))
-  return (config.value?.categories ?? []).filter((c) => used.has(c.id))
-})
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-/** les couches de la catégorie choisie, que la recherche parcourt */
-const pool = computed(() =>
-  (layers.value ?? []).filter((l) => category.value === null || l.category === category.value),
-)
-const matches = computed(() => {
-  const words = fold(query.value).split(/\s+/).filter(Boolean)
-  return pool.value.filter((l) => {
-    const text = fold(`${l.name} ${l.dataset}`)
-    return words.every((w) => text.includes(w))
-  })
-})
-
-/** Les tuiles d'une couche, ses dates et celle à prendre par défaut. */
-async function layerData(layer: api.GeoLayer) {
-  if (layer.wms) {
-    const info = await wms.layerInfo(layer.wms.capabilities, layer.wms.layer)
-    if (!info) throw new Error(t('map.wmsMissing', { layer: layer.wms.layer }))
-    // le service lui-même : une url absolue, il n'est pas sur le site
-    return { ...info, tiles: layer.wms.tiles }
-  }
-  const json = await api.tileJson(layer.tileJsonUrl!)
-  const list = sorted(json.timestamps)
-  return {
-    // chemin seul : une url absolue figerait le domaine du jour dans un document archivé
-    tiles: api.samePath(json.tiles[0]),
-    times: list,
-    // la plus récente ; geomanager les sert du plus récent au plus ancien
-    current: list.at(-1) ?? null,
-    legendUrl: null,
-  }
-}
+/** après « Changer de couche » : la liste d'emblée, sans repasser par l'invite */
+const changing = ref(false)
 
 /** Choisir une couche fige aussi ses tuiles, sa date et sa légende dans le document. */
 async function pick(layer: api.GeoLayer) {
-  busy.value = true
-  error.value = null
-  try {
-    const info = await layerData(layer)
-    props.block.layerId = layer.id
-    props.block.layerTitle = layer.name
-    props.block.tiles = info.tiles
-    times.value = info.times
-    props.block.time = info.current
-    // une légende en couleurs si geomanager en a une, sinon l'image du service
-    props.block.legend = layer.legendConfig?.items?.length
-      ? (layer.legendConfig as Legend)
-      : info.legendUrl
-        ? { type: 'image', url: info.legendUrl }
-        : null
-    props.block.bounds = props.block.bounds ?? config.value?.bounds ?? null
-    query.value = ''
-  } catch (e) {
-    error.value = (e as Error).message
-  } finally {
-    busy.value = false
-  }
+  const [data, cfg] = await Promise.all([layerData(layer), mapConfig()])
+  config.value = cfg
+  props.block.layerId = layer.id
+  props.block.layerTitle = layer.name
+  props.block.tiles = data.tiles
+  times.value = data.times
+  props.block.time = data.current
+  props.block.legend = legendOf(layer, data)
+  props.block.bounds = props.block.bounds ?? cfg.bounds ?? null
+  changing.value = false
 }
 
 /** Les dates disponibles ne sont pas stockées : elles changent, seule celle du
@@ -138,8 +57,7 @@ const timesLoading = ref(false)
 async function loadTimes() {
   timesLoading.value = true
   try {
-    if (!layers.value) await loadLayers()
-    const layer = layers.value?.find((l) => l.id === props.block.layerId)
+    const layer = props.block.layerId ? await findLayer(props.block.layerId) : null
     if (layer) times.value = (await layerData(layer)).times
   } finally {
     timesLoading.value = false
@@ -208,7 +126,7 @@ function draw() {
 watch(
   () => [props.block.tiles, props.block.time, props.block.height, props.block.basemap] as const,
   async () => {
-    if (props.block.tiles && !config.value) config.value = await getConfig()
+    if (props.block.tiles && !config.value) config.value = await mapConfig()
     draw()
   },
   { immediate: true, flush: 'post' },
@@ -218,7 +136,6 @@ watch(
   () => props.selected,
   (on) => {
     if (!on) return
-    if (!layers.value) loadLayers()
     if (props.block.layerId && !times.value.length) loadTimes().catch(() => {})
   },
 )
@@ -237,60 +154,14 @@ onBeforeUnmount(() => {
 
 <template>
   <div>
-    <div
+    <LayerPicker
       v-if="!block.tiles"
-      class="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 print:hidden"
-      @click.stop
-    >
-      <Satellite v-if="block.suggest === 'satellite'" :size="26" class="text-slate-400" />
-      <MapIcon v-else :size="26" class="text-slate-400" />
-      <button
-        v-if="!layers"
-        class="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50 disabled:opacity-50"
-        :disabled="busy"
-        @click="loadLayers"
-      >
-        {{ busy ? t('map.loading') : t(block.suggest === 'satellite' ? 'map.chooseSatellite' : 'map.chooseLayer') }}
-      </button>
-      <p v-else-if="!layers.length && !error" class="max-w-sm text-center text-sm text-slate-500">
-        {{ t('map.noLayers') }}
-      </p>
-      <div v-else-if="layers.length" class="w-full max-w-md">
-        <div class="flex gap-2">
-          <input
-            v-model="query"
-            type="search"
-            :placeholder="t('map.search', { count: pool.length })"
-            class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-sky-600"
-          />
-          <select
-            v-if="categories.length"
-            v-model="category"
-            class="max-w-40 rounded-lg border border-slate-300 bg-white py-2 ps-2 pe-7 text-sm focus:outline-2 focus:outline-sky-600"
-            :aria-label="t('map.category')"
-          >
-            <option :value="null">{{ t('map.allCategories') }}</option>
-            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.title }}</option>
-          </select>
-        </div>
-        <ul class="mt-2 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white text-left">
-          <li v-for="l in matches.slice(0, SHOWN)" :key="l.id">
-            <button
-              class="block w-full px-3 py-1.5 text-left hover:bg-sky-50 disabled:opacity-50"
-              :disabled="busy"
-              @click="pick(l)"
-            >
-              <span class="block text-sm text-slate-800">{{ l.name }}</span>
-              <span v-if="l.dataset && l.dataset !== l.name" class="block text-xs text-slate-500">{{ l.dataset }}</span>
-            </button>
-          </li>
-          <li v-if="!matches.length" class="px-3 py-2 text-sm text-slate-500">{{ t('map.noMatch') }}</li>
-        </ul>
-        <p class="mt-1 text-xs text-slate-500">
-          {{ busy ? t('map.reading') : matches.length > SHOWN ? t('map.more', { count: matches.length - SHOWN }) : '' }}
-        </p>
-      </div>
-    </div>
+      :icon="block.suggest === 'satellite' ? Satellite : MapIcon"
+      :label="t(block.suggest === 'satellite' ? 'map.chooseSatellite' : 'map.chooseLayer')"
+      :select="pick"
+      :suggest="block.suggest"
+      :immediate="changing"
+    />
 
     <template v-else>
       <div class="bs-map-frame">
@@ -346,13 +217,11 @@ onBeforeUnmount(() => {
         </button>
         <button
           class="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
-          @click="((block.tiles = null), (block.layerId = null), loadLayers())"
+          @click="((block.tiles = null), (block.layerId = null), (changing = true))"
         >
           <RefreshCw :size="12" /> {{ t('map.changeLayer') }}
         </button>
       </div>
-
-      <p v-if="error" class="mt-1 text-xs text-red-600">{{ error }}</p>
     </Teleport>
   </div>
 </template>

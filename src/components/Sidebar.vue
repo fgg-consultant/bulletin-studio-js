@@ -5,6 +5,7 @@ import {
   Building2,
   Calendar,
   CloudSun,
+  Film,
   Heading1,
   Image as ImageIcon,
   Map as MapIcon,
@@ -15,6 +16,7 @@ import {
   Table,
   Type,
 } from 'lucide-vue-next'
+import { newAnimation } from '../animation/block'
 import { hasForecast } from '../api'
 import { DEFAULT_BASEMAP } from '../basemaps'
 import { defaultBadges } from '../fields'
@@ -61,6 +63,7 @@ const content: PaletteItem[] = [
       time: null, legend: null, bounds: null, height: 'md', basemap: DEFAULT_BASEMAP,
     }),
   },
+  { key: 'animation', label: t('sidebar.animation'), type: 'animation', icon: Film, create: () => newAnimation(uid()) },
   // la carte de prévision de climweb et la grille des villes : seulement là où
   // forecastmanager tourne
   ...(hasForecast
@@ -136,8 +139,13 @@ const layouts: PaletteItem[] = [
  *  tableau, si : des chiffres par lieu se lisent mieux sur l'image qu'en lignes de
  *  texte (le départ « Tableau »). Ni bouton, qui ne se clique pas sur une image. */
 const NOT_IN_FLASH: BlockType[] = ['text', 'date', 'button']
+/** Une animation, au contraire, n'est que d'un flash : son image devient un GIF. Un
+ *  bulletin s'imprime, et sur papier rien ne bouge. */
+const ONLY_IN_FLASH: BlockType[] = ['animation']
 const palette = computed(() =>
-  doc.kind === 'flash' ? content.filter((i) => !NOT_IN_FLASH.includes(i.type)) : content,
+  doc.kind === 'flash'
+    ? content.filter((i) => !NOT_IN_FLASH.includes(i.type))
+    : content.filter((i) => !ONLY_IN_FLASH.includes(i.type)),
 )
 
 const paletteGroup = { name: 'blocks', pull: 'clone', put: false }

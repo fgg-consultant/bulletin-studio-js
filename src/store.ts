@@ -5,7 +5,7 @@ import { DEFAULT_IDENTITY, identityOf, type FlashIdentity } from './identity'
 import { t } from './i18n'
 import { finishPrint, preparePrint } from './print'
 import { renderFlashHtml, renderHtml } from './render'
-import { captureFlash, firstImageId } from './share'
+import { captureFlash, extensionOf, firstImageId } from './share'
 import type { Block, Cadence, FlashShare, Kind } from './types'
 
 export const uid = () => crypto.randomUUID()
@@ -78,6 +78,8 @@ export const ui = reactive({
   /** le bloc qui fait le fond d'un flash, carte ou image, sur tout le carré
    *  (FlashCanvas.vue) : ses réglages passent sous le carré */
   backdropId: null as string | null,
+  /** le GIF d'un flash animé en cours de capture : les images faites, sur combien */
+  recording: null as { done: number; total: number } | null,
   error: null as string | null,
 })
 
@@ -259,7 +261,8 @@ export async function publishCurrent() {
     // bibliothèque, elle devient sa page et l'aperçu de son lien
     if (doc.kind === 'flash') {
       const { blob, alt } = await captureCurrent()
-      const image = await api.uploadImage(new File([blob], `${fileName()}.png`, { type: 'image/png' }), 'flash')
+      const file = new File([blob], `${fileName()}.${extensionOf(blob)}`, { type: blob.type })
+      const image = await api.uploadImage(file, 'flash')
       doc.share = { imageId: image.id, src: image.url, alt }
       await nextTick() // la sauvegarde différée que ce changement arme : celle d'ici la remplace
       clearTimeout(saveTimer)
@@ -280,12 +283,16 @@ export async function publishCurrent() {
 export const fileName = () => doc.title.trim() || t('editor.fileName')
 
 /** Le visuel du flash, en image : sans sélection ni survol, dont le chrome resterait
- *  sur la capture. */
+ *  sur la capture. Un flash animé dit où en est son GIF (`ui.recording`). */
 export async function captureCurrent() {
   ui.selectedId = null
   ui.hoverId = null
   await nextTick()
-  return captureFlash()
+  try {
+    return await captureFlash({ onProgress: (done, total) => (ui.recording = { done, total }) })
+  } finally {
+    ui.recording = null
+  }
 }
 
 function findList(blocks: Block[], id: string): { list: Block[]; index: number } | null {
