@@ -18,6 +18,49 @@ body,
   height: 100%;
 }
 
+/* ---- les select ----
+   core.css de wagtail dessine tout `select` à sa façon, hors couche : 19 px, 42 px de
+   haut au moins, une flèche en dégradés posée à 18 px du haut (trop bas dans un champ
+   compact) ; admin.css de climweb y ajoute max-width: 50vw. On repart d'un select
+   sobre, avec un chevron centré à la taille du texte. :where() laisse la règle à la
+   spécificité de `select` (0-0-1) : elle bat wagtail par l'ordre (notre feuille vient
+   après), et les utilitaires d'un composant (0-1-0) la règlent comme ils veulent. */
+:where(#bulletin-studio-app) select {
+  @apply rounded-md border border-slate-300 bg-white text-slate-800;
+  appearance: none;
+  font: inherit;
+  font-weight: 400;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0 0.5rem;
+  padding-inline-end: 1.75rem;
+  /* le chevron de lucide (chevron-down), slate-500 */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2362748e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1.2em;
+  background-position: right 0.4em center;
+}
+/* wagtail place sa flèche à gauche en arabe par `[dir=rtl] select` (0-1-1) */
+[dir='rtl'] :where(#bulletin-studio-app) select {
+  background-position: left 0.4em center;
+}
+/* ses `select:hover` et `select[disabled]` (0-1-1) passent devant les utilitaires : les
+   nôtres, à la même spécificité, les remplacent (:disabled couvre aussi un fieldset
+   désactivé, la page Réglages en lecture seule) */
+:where(#bulletin-studio-app) select:hover {
+  @apply border-slate-400;
+}
+:where(#bulletin-studio-app) select:disabled {
+  @apply cursor-default border-slate-200 bg-slate-50 text-slate-400;
+}
+/* en couleurs forcées (Windows), le système redessine le champ : sa flèche à lui */
+@media (forced-colors: active) {
+  :where(#bulletin-studio-app) select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
 /* ---- les pages du studio : boutons, pastilles, cartes ----
    Hors couche, comme les utilitaires : une règle de wagtail sur `a` ou `button` ne
    doit pas l'emporter. Ne pas les combiner avec un utilitaire qui touche aux mêmes
@@ -115,8 +158,7 @@ body,
   background: repeating-conic-gradient(#cbd5e1 0 25%, #fff 0 50%) 50% / 8px 8px;
 }
 
-/* la flèche que wagtail dessine au bout d'un select (de 18 à 30 px du bord) : le texte
-   s'arrête avant */
+/* le chevron au bout d'un select (le reset plus haut) : le texte s'arrête avant */
 select.bs-input {
   padding-inline-end: 2.25rem !important;
 }
