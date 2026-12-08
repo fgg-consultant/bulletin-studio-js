@@ -82,11 +82,11 @@
   font-size: 0.9em;
 }
 
-/* ---- la page publiée ---- */
+/* ---- la page publiée ----
+   sa largeur est celle du conteneur de la page qui l'accueille (celui de climweb,
+   bulletin_page.html) */
 .bs-doc {
   --bs-pad: 1.25rem;
-  max-width: 820px;
-  margin: 2rem auto;
   padding: var(--bs-pad);
   background: #fff;
   color: #334155;
