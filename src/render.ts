@@ -9,25 +9,28 @@ import { $getRoot, createEditor } from 'lexical'
 import { citiesHtml } from './cities'
 import { headerDark, TRANSPARENT } from './colors'
 import { fillFields, type IssueDates } from './fields'
+import { forecastLabel } from './forecast'
 import { formatDay, t } from './i18n'
 import { esc } from './esc'
 import { nodes, theme } from './lexical'
 import { legendHtml, MAP_HEIGHTS } from './map'
-import type { Block, FlashShare, ForecastBlock } from './types'
+import type { Block, DocForecast, FlashShare, ForecastBlock, ForecastDay } from './types'
 import { toHtml as whatsappHtml } from './whatsapp'
 
 /** Ce que le html doit au numéro et pas au document : un modèle n'en a pas. */
 export interface RenderContext {
   /** la période du numéro : la « date du bulletin » et les dates insérées */
   dates?: IssueDates | null
+  /** la prévision du numéro, que montrent ses grilles de villes */
+  forecast?: DocForecast
 }
 
 /** un texte de l'en-tête ou une légende d'image, ses dates insérées remplies */
 const fill = (text: string, ctx: RenderContext) => (ctx.dates ? fillFields(text, ctx.dates) : text)
 
 /** le texte alternatif d'une carte de prévision quand l'auteur n'en a pas écrit */
-export const forecastAlt = (b: ForecastBlock) =>
-  b.alt.trim() || t('forecast.alt', { period: b.periodLabel || b.period || '', date: formatDay(b.date) })
+export const forecastAlt = (b: ForecastBlock, day: ForecastDay | null, label: string) =>
+  b.alt.trim() || t('forecast.alt', { period: label, date: formatDay(day?.date ?? null) })
 
 /** état Lexical sérialisé → HTML. L'éditeur jetable partage le thème et les nœuds
  *  des blocs texte : mêmes classes en sortie qu'à la saisie. */
@@ -103,12 +106,16 @@ function block(b: Block, ctx: RenderContext): string {
     case 'forecast': {
       // une image comme les autres : rien à hydrater sur la page publiée
       if (!b.src) return ''
+      const day = ctx.forecast?.days[String(b.dayOffset)] ?? null
+      const alt = forecastAlt(b, day, ctx.forecast ? forecastLabel(ctx.forecast, day) : '')
       const caption = b.caption?.trim() ? `<figcaption class="bs-caption">${esc(b.caption)}</figcaption>` : ''
-      return `<figure class="bs-figure bs-forecast"><img src="${esc(b.src)}" alt="${esc(forecastAlt(b))}">${caption}</figure>`
+      return `<figure class="bs-figure bs-forecast"><img src="${esc(b.src)}" alt="${esc(alt)}">${caption}</figure>`
     }
-    case 'cities':
+    case 'cities': {
       // un numéro sans prévision encore publiée : rien, comme une carte manquante
-      return b.rows ? citiesHtml(b) : ''
+      const day = ctx.forecast?.days[String(b.dayOffset)]
+      return day && ctx.forecast ? citiesHtml(b, day, forecastLabel(ctx.forecast, day)) : ''
+    }
     case 'map': {
       if (!b.tiles) return ''
       // un marqueur déclaratif, jamais de script : le bundle d'hydratation lit ces

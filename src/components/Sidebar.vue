@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick } from 'vue'
 import draggable from 'vuedraggable'
 import {
   Building2,
@@ -19,10 +19,12 @@ import {
 import { newAnimation } from '../animation/block'
 import { hasForecast } from '../api'
 import { defaultBadges } from '../fields'
+import { forecastBlocks } from '../forecast'
 import { t } from '../i18n'
 import { settings } from '../settings'
 import { doc, ui, uid } from '../store'
 import FlashSettings from './FlashSettings.vue'
+import ForecastSettings from './ForecastSettings.vue'
 import type { Block, BlockType } from '../types'
 
 interface PaletteItem {
@@ -74,8 +76,8 @@ const content: PaletteItem[] = [
           type: 'forecast',
           icon: CloudSun,
           create: (): Block => ({
-            id: uid(), type: 'forecast', period: null, preset: 'bulletin', dayOffset: 0,
-            date: null, src: null, imageId: null, version: null, periodLabel: '', alt: '', caption: '',
+            id: uid(), type: 'forecast', preset: 'bulletin', dayOffset: 0,
+            src: null, imageId: null, drawn: null, alt: '', caption: '',
           }),
         } satisfies PaletteItem,
         {
@@ -83,10 +85,7 @@ const content: PaletteItem[] = [
           label: t('sidebar.cities'),
           type: 'cities',
           icon: Building2,
-          create: (): Block => ({
-            id: uid(), type: 'cities', period: null, dayOffset: 0, cities: null, columns: 2,
-            date: null, periodLabel: '', units: null, rows: null, version: null,
-          }),
+          create: (): Block => ({ id: uid(), type: 'cities', dayOffset: 0, cities: null, columns: 2 }),
         } satisfies PaletteItem,
       ]
     : []),
@@ -160,15 +159,18 @@ function add(item: PaletteItem) {
   )
 }
 
-/** un flash a des réglages (FlashSettings.vue), dans un onglet voisin de sa palette */
+/** Les réglages du document, dans un onglet voisin de la palette : ceux d'un flash
+ *  (FlashSettings.vue), la prévision d'un document qui en montre une (ForecastSettings.vue). */
 const flash = computed(() => doc.kind === 'flash')
-const tab = ref<'content' | 'settings'>('content')
+const withForecast = computed(() => hasForecast && forecastBlocks(doc.blocks).length > 0)
+const tabs = computed(() => flash.value || withForecast.value)
+const tab = computed(() => (tabs.value ? ui.sidebarTab : 'content'))
 const TABS = ['content', 'settings'] as const
 </script>
 
 <template>
   <aside class="flex w-72 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
-    <div v-if="flash" role="tablist" class="flex shrink-0 gap-1 border-b border-slate-200 px-3">
+    <div v-if="tabs" role="tablist" class="flex shrink-0 gap-1 border-b border-slate-200 px-3">
       <button
         v-for="key in TABS"
         :id="`bs-sidebar-tab-${key}`"
@@ -179,27 +181,27 @@ const TABS = ['content', 'settings'] as const
         aria-controls="bs-sidebar-panel"
         class="bs-focus -mb-px cursor-pointer border-b-2 px-3 pt-3 pb-2 text-sm font-semibold"
         :class="tab === key ? 'border-sky-700 text-sky-800' : 'border-transparent text-slate-500 hover:text-slate-800'"
-        @click="tab = key"
+        @click="ui.sidebarTab = key"
       >
         {{ t(`sidebar.${key}`) }}
       </button>
     </div>
 
-    <FlashSettings
-      v-if="flash && tab === 'settings'"
-      id="bs-sidebar-panel"
-      role="tabpanel"
-      aria-labelledby="bs-sidebar-tab-settings"
-    />
+    <div v-if="tab === 'settings'" id="bs-sidebar-panel" role="tabpanel" aria-labelledby="bs-sidebar-tab-settings">
+      <FlashSettings v-if="flash" />
+      <div v-if="withForecast" class="p-4" :class="flash && 'border-t border-slate-200'">
+        <ForecastSettings />
+      </div>
+    </div>
     <div
       v-else
-      :id="flash ? 'bs-sidebar-panel' : undefined"
-      :role="flash ? 'tabpanel' : undefined"
-      :aria-labelledby="flash ? 'bs-sidebar-tab-content' : undefined"
+      :id="tabs ? 'bs-sidebar-panel' : undefined"
+      :role="tabs ? 'tabpanel' : undefined"
+      :aria-labelledby="tabs ? 'bs-sidebar-tab-content' : undefined"
     >
       <div class="px-4 pt-5">
-        <!-- l'onglet d'un flash le dit déjà -->
-        <h2 v-if="!flash" class="text-sm font-semibold text-slate-800">{{ t('sidebar.content') }}</h2>
+        <!-- l'onglet le dit déjà -->
+        <h2 v-if="!tabs" class="text-sm font-semibold text-slate-800">{{ t('sidebar.content') }}</h2>
         <p class="mt-0.5 text-xs leading-relaxed text-slate-500">{{ t('sidebar.contentHint') }}</p>
       </div>
       <draggable

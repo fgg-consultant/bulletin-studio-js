@@ -173,35 +173,34 @@ export interface AnimationBlock {
   suggest?: 'satellite'
 }
 
-/** La carte de prévision dessinée par climweb après chaque pull de prévisions.
- *  Dans un modèle, le bloc n'est qu'une recette ; un numéro y fige l'image du jour,
- *  promue dans la bibliothèque climweb — la carte du serveur, elle, est redessinée
- *  au pull suivant. */
+/** La carte de prévision : les villes du pays, leur condition et leurs températures,
+ *  dessinées par le serveur à partir de la prévision du document (`doc.forecast`),
+ *  corrections comprises. Un modèle en montre l'aperçu, un numéro fige la sienne dans
+ *  la bibliothèque climweb. */
 export interface ForecastBlock {
   id: string
   type: 'forecast'
-  /** recette : le créneau (HH:MM) parmi ceux que l'office a réglés, null = le premier */
-  period: string | null
   preset: string
   /** jours après la date du numéro : 0 la carte du jour, 1 celle du lendemain… */
   dayOffset: number
-  /** figé dans un numéro : la date de la prévision et l'image de la bibliothèque */
-  date: string | null
+  /** un numéro : l'image de la bibliothèque, figée */
   src: string | null
   imageId: number | null
-  /** sha1 du PNG figé : une autre version côté serveur propose « Actualiser » */
-  version: string | null
-  periodLabel: string
+  /** ce d'après quoi elle a été dessinée (forecast.ts `signature`) : une correction
+   *  depuis, et le studio propose de la redessiner */
+  drawn: string | null
   /** vide : un texte alternatif construit à partir du créneau et de la date */
   alt: string
   caption: string
 }
 
 /** Une ville de la grille, ses valeurs telles que forecastmanager les garde : null
- *  pour ce que l'office ne publie pas. */
+ *  pour ce que l'office ne publie pas. Seule sa condition se corrige. */
 export interface CityForecastRow {
   slug: string
   name: string
+  /** la condition de forecastmanager (clearsky_day…) : ce que la carte dessine */
+  symbol: string | null
   /** l'icône de la condition, svg de forecastmanager (chemin du site) */
   icon: string | null
   /** le libellé de la condition : texte alternatif de l'icône */
@@ -213,28 +212,47 @@ export interface CityForecastRow {
   wind: number | null
   /** d'où vient le vent, en degrés */
   windDir: number | null
+  /** corrigée par le prévisionniste : la condition de l'office, qu'on peut rétablir */
+  office?: { symbol: string | null; icon: string | null; condition: string }
 }
 
-/** Les prévisions par ville, en grille : le pendant HTML de la carte de prévision.
- *  Même recette (créneau, J+n) ; un numéro y fige les lignes de toutes les villes,
- *  le choix des villes s'applique au rendu. */
+/** La prévision d'un jour, telle qu'un numéro la fige : celle de l'heure publiée la
+ *  plus proche de celle du modèle */
+export interface ForecastDay {
+  date: string
+  /** l'heure lue (HH:MM) : à J+2, un fournisseur n'en donne qu'une toutes les 3 h */
+  period: string
+  /** son libellé dans forecastmanager */
+  periodLabel: string
+  units: { temperature: string | null; wind: string | null } | null
+  rows: CityForecastRow[]
+  /** empreinte des valeurs de l'office : une autre côté serveur propose « Actualiser » */
+  version: string
+}
+
+/** La prévision d'un document : l'heure que le modèle choisit parmi celles de
+ *  forecastmanager, le nom qu'il lui donne (« Après-midi » : 14:00 n'est qu'une
+ *  source), et dans un numéro, ce qu'il en a figé, jour par jour. La carte et la
+ *  grille des villes la montrent toutes deux : une correction vaut pour les deux. */
+export interface DocForecast {
+  /** HH:MM ; null tant que le modèle n'en a pas choisi */
+  period: string | null
+  /** vide : le libellé de forecastmanager */
+  label: string
+  /** un numéro : par décalage de jour ("0", "1"…), celle de `date + dayOffset` */
+  days: Record<string, ForecastDay>
+}
+
+/** Les prévisions par ville, en grille : le pendant HTML de la carte de prévision. Les
+ *  lignes sont celles du document ; le choix des villes s'applique au rendu. */
 export interface CitiesBlock {
   id: string
   type: 'cities'
-  /** recette : le créneau (HH:MM) parmi ceux que l'office a réglés, null = le premier */
-  period: string | null
   dayOffset: number
   /** les villes montrées, par slug et dans l'ordre ; null = toutes, par nom */
   cities: string[] | null
   /** colonnes de villes, remplies l'une après l'autre */
   columns: number
-  /** figé dans un numéro ; `rows` null = pas encore de prévision */
-  date: string | null
-  periodLabel: string
-  units: { temperature: string | null; wind: string | null } | null
-  rows: CityForecastRow[] | null
-  /** empreinte des valeurs figées : une autre côté serveur propose « Actualiser » */
-  version: string | null
 }
 
 export type Block =

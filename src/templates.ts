@@ -77,13 +77,10 @@ const issueDate = (): Block => ({
   id: uid(), type: 'date', date: new Date().toISOString().slice(0, 10), issueDate: true, align: 'left',
 })
 const forecast = (dayOffset: number): Block => ({
-  id: uid(), type: 'forecast', period: null, preset: 'bulletin', dayOffset,
-  date: null, src: null, imageId: null, version: null, periodLabel: '', alt: '', caption: '',
+  id: uid(), type: 'forecast', preset: 'bulletin', dayOffset,
+  src: null, imageId: null, drawn: null, alt: '', caption: '',
 })
-const cities = (dayOffset: number): Block => ({
-  id: uid(), type: 'cities', period: null, dayOffset, cities: null, columns: 2,
-  date: null, periodLabel: '', units: null, rows: null, version: null,
-})
+const cities = (dayOffset: number): Block => ({ id: uid(), type: 'cities', dayOffset, cities: null, columns: 2 })
 /** une carte geomanager à choisir ; dans un flash, elle prend la place qui reste */
 const map = (suggest?: 'satellite'): Block => ({
   id: uid(), type: 'map', layerId: null, layerTitle: '', tiles: null,

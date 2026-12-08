@@ -1,12 +1,14 @@
 import { computed, nextTick, reactive, watch } from 'vue'
 import * as api from './api'
 import { siteToday, type IssueDates } from './fields'
+import { emptyForecast, forecastOf } from './forecast'
+import { forecast, redrawStaleMaps } from './forecastState'
 import { DEFAULT_IDENTITY, identityOf, type FlashIdentity } from './identity'
 import { t } from './i18n'
 import { finishPrint, preparePrint } from './print'
 import { renderFlashHtml, renderHtml } from './render'
 import { captureFlash, extensionOf, firstImageId } from './share'
-import type { Block, Cadence, FlashShare, Kind } from './types'
+import type { Block, Cadence, DocForecast, FlashShare, Kind } from './types'
 
 export const uid = () => crypto.randomUUID()
 
@@ -22,6 +24,8 @@ export interface BulletinDoc {
   share: FlashShare | null
   /** un flash : l'identité de l'organisation sur son image (ses réglages) */
   identity: FlashIdentity
+  /** l'heure de prévision du modèle, son nom, et ce qu'un numéro en a figé (forecast.ts) */
+  forecast: DocForecast
   /** un modèle est un simple point de départ : jamais publié, jamais public */
   isTemplate: boolean
   /** le premier jour de la période du numéro : les cartes de prévision, la « date du
@@ -50,6 +54,7 @@ export interface BulletinDoc {
 
 export const doc = reactive<BulletinDoc>({
   id: null, title: '', kind: 'bulletin', blocks: [], caption: '', share: null, identity: { ...DEFAULT_IDENTITY },
+  forecast: emptyForecast(),
   isTemplate: false,
   date: null, validUntil: null, cadence: 'daily', draftAt: null, parent: null, parentTitle: '',
   template: null, issueCount: 0, backgrounds: [], live: false, hasUnpublishedChanges: false, publishedAt: null, url: null,
@@ -80,6 +85,9 @@ export const ui = reactive({
   backdropId: null as string | null,
   /** le GIF d'un flash animé en cours de capture : les images faites, sur combien */
   recording: null as { done: number; total: number } | null,
+  /** l'onglet de la barre latérale : la palette, ou les réglages du document (ceux d'un
+   *  flash, la prévision) — qu'un bloc de prévision sans heure ouvre */
+  sidebarTab: 'content' as 'content' | 'settings',
   error: null as string | null,
 })
 
@@ -89,13 +97,13 @@ function payload(): api.BulletinPayload {
   return {
     title: doc.title,
     doc: flash
-      ? { blocks: doc.blocks, caption: doc.caption, share: doc.share, identity: doc.identity }
-      : { blocks: doc.blocks },
+      ? { blocks: doc.blocks, caption: doc.caption, share: doc.share, identity: doc.identity, forecast: doc.forecast }
+      : { blocks: doc.blocks, forecast: doc.forecast },
     // rendu à chaque enregistrement, donc juste avant de publier : {published} est
     // le jour de la publication
     html: flash
       ? renderFlashHtml(doc.share, doc.caption)
-      : renderHtml(doc.blocks, { dates: issueDates.value }),
+      : renderHtml(doc.blocks, { dates: issueDates.value, forecast: doc.forecast }),
     isTemplate: doc.isTemplate,
     // l'image que montrera un lien partagé, une fois la page publiée
     shareImage: flash ? (doc.share?.imageId ?? null) : firstImageId(doc.blocks),
@@ -117,7 +125,10 @@ function apply(b: api.BulletinFull | api.BulletinMeta, stored?: api.StoredDoc) {
   doc.title = b.title
   doc.kind = b.kind
   if (stored) {
-    doc.blocks = stored.blocks ?? []
+    const blocks = stored.blocks ?? []
+    // avant `blocks` : un document d'avant y perd ce que ses blocs gardaient de la prévision
+    doc.forecast = forecastOf(stored.forecast, blocks)
+    doc.blocks = blocks
     doc.caption = stored.caption ?? ''
     doc.share = stored.share ?? null
     doc.identity = identityOf(stored.identity)
@@ -255,6 +266,12 @@ export async function publishCurrent() {
   if (doc.kind === 'flash' && ui.overflow && !confirm(t('flash.overflowConfirm'))) return
   ui.publishing = true
   try {
+    // les cartes de prévision montrent les corrections du prévisionniste : la grille
+    // des villes les montre déjà
+    if (!(await redrawStaleMaps())) {
+      ui.error = forecast.error ?? t('forecast.notDrawn')
+      return
+    }
     clearTimeout(saveTimer)
     saveTimer = undefined
     // un flash publie l'image du visuel tel qu'il est : capturée, versée dans la

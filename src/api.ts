@@ -1,7 +1,7 @@
 /** Client du store climweb. La page django hôte fournit les urls et le jeton CSRF
  *  par attributs data sur le point de montage. */
 import type { FlashIdentity } from './identity'
-import type { Block, Cadence, CitiesBlock, CityForecastRow, FlashShare, Kind } from './types'
+import type { Block, Cadence, FlashShare, ForecastDay, Kind } from './types'
 
 const mount = document.getElementById('bulletin-studio-app')
 
@@ -119,6 +119,8 @@ export interface StoredDoc {
   share?: FlashShare | null
   /** un flash : son logo, son drapeau, et où ils se posent */
   identity?: Partial<FlashIdentity>
+  /** l'heure de prévision, son nom, et ce qu'un numéro en a figé (forecast.ts le lit) */
+  forecast?: unknown
 }
 
 export interface BulletinFull extends BulletinMeta {
@@ -336,58 +338,47 @@ export const tileJson = (url: string) => call<TileJson>(url)
 /** sans forecastmanager, ni le bloc prévision ni le bloc villes n'existent */
 export const hasForecast = Boolean(FORECAST)
 
-/** Une carte de prévision telle que le serveur la garde : le dernier rendu du
- *  créneau, réécrit à chaque pull. `version` est le sha1 du PNG. */
-export interface ForecastMap {
-  date: string
-  period: string
-  preset: string
-  url: string
-  version: string
-  renderedAt: number
+/** une condition météo du site, telle que forecastmanager la définit */
+export interface WeatherCondition {
+  symbol: string
+  label: string
+  icon: string
 }
 
 export interface ForecastOptions {
   /** aujourd'hui pour le site, pas pour le navigateur */
   today: string
-  daysAhead: number
-  /** les créneaux que l'office publie comme prévision du jour */
+  /** les heures de forecastmanager, parmi lesquelles un modèle choisit la sienne */
   periods: { time: string; label: string }[]
-  presets: string[]
-  /** celles dessinées, de la date demandée à `daysAhead` jours plus tard */
-  maps: ForecastMap[]
+  /** celles avec lesquelles un prévisionniste corrige la condition d'une ville */
+  conditions: WeatherCondition[]
 }
 
-export const forecastMaps = (date?: string | null) =>
-  call<ForecastOptions>(FORECAST + (date ? `?date=${encodeURIComponent(date)}` : ''))
+export const forecastOptions = () => call<ForecastOptions>(FORECAST)
 
-/** La carte du moment, copiée dans la bibliothèque : l'image que le numéro fige. */
-export interface PromotedForecast extends StoredImage {
+/** ce que le serveur dessine : les lignes telles que le studio les montre */
+export interface ForecastDrawing {
   date: string
-  period: string
-  periodLabel: string
+  /** le nom de l'heure, en haut à droite de la carte */
+  label: string
+  rows: ForecastDay['rows']
   preset: string
-  version: string
 }
 
-export const promoteForecast = (date: string, period: string, preset: string) =>
-  call<PromotedForecast>(FORECAST, { method: 'POST', body: JSON.stringify({ date, period, preset }) })
+/** L'aperçu d'un modèle : une data url, gardée nulle part. */
+export const previewForecast = (d: ForecastDrawing) =>
+  call<{ url: string }>(FORECAST, { method: 'POST', body: JSON.stringify(d) })
 
-/** La prévision publiée d'un créneau, ville par ville : ce qu'un bloc villes fige. */
-export interface CityTable {
-  date: string
-  period: string
-  periodLabel: string
-  units: NonNullable<CitiesBlock['units']>
-  rows: CityForecastRow[]
-  version: string
-}
+/** La carte d'un numéro, versée dans la bibliothèque : l'image qu'il fige. */
+export const drawForecast = (d: ForecastDrawing) =>
+  call<StoredImage>(FORECAST, { method: 'POST', body: JSON.stringify({ ...d, promote: true }) })
 
 export interface CityForecasts {
   /** toutes les villes du site, pour le choix du bloc, par nom */
   cities: { slug: string; name: string }[]
-  /** null tant que rien n'est publié pour ce créneau */
-  table: CityTable | null
+  /** la prévision publiée de l'heure la plus proche de celle demandée, ville par ville :
+   *  ce qu'un numéro fige ; null tant que rien n'est publié ce jour-là */
+  table: ForecastDay | null
 }
 
 export const cityForecasts = (date: string, period: string) =>

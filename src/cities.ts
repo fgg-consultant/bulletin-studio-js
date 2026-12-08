@@ -1,10 +1,12 @@
 /** La grille des prévisions par ville : une ligne par ville, son icône, ses
  *  températures max/min et son vent. Le même HTML sert la page publiée (render.ts)
  *  et l'aperçu de l'éditeur (CitiesBlock.vue) — du texte, là où la carte de
- *  prévision est une image.
+ *  prévision est une image. Les lignes sont la prévision du document (forecast.ts),
+ *  celle que la carte dessine aussi.
  *
  *  Les valeurs sont celles de l'office, telles que forecastmanager les garde :
- *  arrondies pour l'affichage, jamais recalculées. Une colonne qu'aucune ville ne
+ *  arrondies pour l'affichage, jamais recalculées ; une condition, corrigée peut-être
+ *  par le prévisionniste. Une colonne qu'aucune ville ne
  *  renseigne disparaît (un office qui ne publie pas le vent n'a pas de colonne vent).
  *  La flèche du vent passe par un `style` inline : seul moyen de l'orienter dans un
  *  HTML assaini, sans svg ni script. Les couleurs des températures aussi : celles des
@@ -12,7 +14,7 @@
 import { esc } from './esc'
 import { formatDay, locale, t } from './i18n'
 import { settings, type StudioSettings } from './settings'
-import type { CitiesBlock, CityForecastRow } from './types'
+import type { CitiesBlock, CityForecastRow, ForecastDay } from './types'
 
 const POINTS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const
 
@@ -31,11 +33,10 @@ export const temperatureColors = (c: StudioSettings['cities'] = settings.cities)
   `--bs-tmax:${c.max};--bs-tmin:${c.min}`
 
 /** les lignes montrées : les villes choisies, dans l'ordre choisi ; toutes sinon */
-export function shownRows(b: Pick<CitiesBlock, 'rows' | 'cities'>): CityForecastRow[] {
-  const rows = b.rows ?? []
-  if (!b.cities) return rows
+export function shownRows(rows: CityForecastRow[], cities: string[] | null): CityForecastRow[] {
+  if (!cities) return rows
   const bySlug = new Map(rows.map((r) => [r.slug, r]))
-  return b.cities.flatMap((slug) => bySlug.get(slug) ?? [])
+  return cities.flatMap((slug) => bySlug.get(slug) ?? [])
 }
 
 /** colonne après colonne, dans l'ordre de lecture : les premières villes remplissent
@@ -45,8 +46,9 @@ function split<T>(items: T[], n: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / per) }, (_, i) => items.slice(i * per, (i + 1) * per))
 }
 
-export function citiesHtml(b: CitiesBlock): string {
-  const rows = shownRows(b)
+/** la grille d'un bloc, avec la prévision de son jour et le nom de l'heure */
+export function citiesHtml(b: CitiesBlock, day: ForecastDay, label: string): string {
+  const rows = shownRows(day.rows, b.cities)
   if (!rows.length) return ''
   const any = (f: (r: CityForecastRow) => unknown) => rows.some((r) => f(r) != null)
   const show = {
@@ -55,8 +57,8 @@ export function citiesHtml(b: CitiesBlock): string {
     temp: any((r) => r.temp),
     wind: any((r) => r.wind ?? r.windDir),
   }
-  const tUnit = esc(b.units?.temperature ?? '')
-  const wUnit = b.units?.wind ?? ''
+  const tUnit = esc(day.units?.temperature ?? '')
+  const wUnit = day.units?.wind ?? ''
 
   const row = (r: CityForecastRow) => {
     const cells = [`<td class="bs-city-name">${esc(r.name)}</td>`]
@@ -89,6 +91,6 @@ export function citiesHtml(b: CitiesBlock): string {
   const key = show.minmax
     ? ` · <span class="bs-tmax">${esc(t('cities.max'))}</span> / <span class="bs-tmin">${esc(t('cities.min'))}</span>`
     : ''
-  const meta = esc(t('cities.forecastFor', { date: formatDay(b.date), period: b.periodLabel }))
+  const meta = esc(t('cities.forecastFor', { date: formatDay(day.date), period: label }))
   return `<div class="bs-cities" style="${temperatureColors()}"><div class="bs-cities-grid">${tables}</div><p class="bs-cities-meta">${meta}${key}</p></div>`
 }

@@ -55,7 +55,7 @@ const field = 'min-h-8! rounded-md! border! bg-white! px-2! py-0! text-[13px]! t
         <label class="flex items-center gap-1.5 text-[13px] whitespace-nowrap" :class="tone.text" :title="t('editor.cadenceHint')">
           <CalendarRange :size="14" aria-hidden="true" />
           {{ t('context.cadence') }}
-          <select v-model="doc.cadence" name="cadence" class="appearance-auto! bg-none! pe-1!" :class="[field, tone.field]">
+          <select v-model="doc.cadence" name="cadence" class="pe-7!" :class="[field, tone.field]">
             <option v-for="c in cadences" :key="c" :value="c">{{ t(`cadence.${c}`) }}</option>
           </select>
         </label>

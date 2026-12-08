@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { citiesHtml, temperatureColors } from './cities'
 import { contrastOnWhite } from './colors'
-import type { CitiesBlock } from './types'
+import type { CitiesBlock, ForecastDay } from './types'
 import { DEFAULT_SETTINGS, settings, settingsOf } from './settings'
 
 describe('settingsOf', () => {
@@ -39,17 +39,17 @@ describe('contrastOnWhite', () => {
 })
 
 describe('the city forecasts', () => {
-  const block: CitiesBlock = {
-    id: 'c', type: 'cities', period: '06:00', dayOffset: 0, cities: null, columns: 1,
-    date: '2026-12-04', periodLabel: 'Matin', units: { temperature: '°C', wind: 'm/s' }, version: 'v',
-    rows: [{ slug: 'a', name: 'A', icon: null, condition: '', tmax: 34, tmin: 22, temp: null, wind: null, windDir: null }],
+  const block: CitiesBlock = { id: 'c', type: 'cities', dayOffset: 0, cities: null, columns: 1 }
+  const day: ForecastDay = {
+    date: '2026-12-04', period: '06:00', periodLabel: '06:00', units: { temperature: '°C', wind: 'm/s' }, version: 'v',
+    rows: [{ slug: 'a', name: 'A', symbol: null, icon: null, condition: '', tmax: 34, tmin: 22, temp: null, wind: null, windDir: null }],
   }
 
   it('write the colours of the moment into their html, which a published page keeps', () => {
     expect(temperatureColors()).toBe('--bs-tmax:#dc2626;--bs-tmin:#1d4ed8')
     settings.cities.max = '#b91c1c'
     try {
-      expect(citiesHtml(block)).toContain('<div class="bs-cities" style="--bs-tmax:#b91c1c;--bs-tmin:#1d4ed8">')
+      expect(citiesHtml(block, day, 'Matin')).toContain('<div class="bs-cities" style="--bs-tmax:#b91c1c;--bs-tmin:#1d4ed8">')
     } finally {
       settings.cities.max = DEFAULT_SETTINGS.cities.max
     }
