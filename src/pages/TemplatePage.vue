@@ -8,7 +8,7 @@ import { describe, issuesOf, schedule, shortPeriod, issueNumber } from '../catal
 import { siteToday } from '../fields'
 import { formatDayAt, formatShortDay, formatWhen, t } from '../i18n'
 import { library, refresh, remove } from '../library'
-import { openNewPublication, periodLabel } from '../newPublication'
+import { newIssueOf, newPublication, periodLabel } from '../newPublication'
 import { go, href } from '../router'
 import Breadcrumbs from '../components/studio/Breadcrumbs.vue'
 import KindTile from '../components/studio/KindTile.vue'
@@ -121,9 +121,14 @@ async function removeIssue(b: BulletinMeta) {
               <Pencil :size="15" aria-hidden="true" />
               {{ t('template.edit') }}
             </a>
-            <button type="button" class="bs-btn bs-btn-primary" @click="openNewPublication({ kind: tpl.kind, templateId: tpl.id })">
+            <button
+              type="button"
+              class="bs-btn bs-btn-primary"
+              :disabled="newPublication.creating === tpl.id"
+              @click="newIssueOf(tpl)"
+            >
               <Plus :size="15" aria-hidden="true" />
-              {{ t(flash ? 'templates.newFlash' : 'templates.newIssue') }}
+              {{ t(newPublication.creating === tpl.id ? 'newPublication.creating' : flash ? 'templates.newFlash' : 'templates.newIssue') }}
             </button>
             <button
               type="button"

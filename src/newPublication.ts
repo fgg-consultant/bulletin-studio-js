@@ -2,6 +2,11 @@
  *  ligne d'un modèle, la page d'un modèle, l'éditeur d'un modèle. Elle vit une fois,
  *  dans App.vue ; on l'ouvre ici, réglée ou non sur un modèle.
  *
+ *  Depuis un modèle (« Nouveau numéro », « Nouveau flash »), elle ne se montre pas : le
+ *  numéro de la période en cours est créé aussitôt. Elle ne paraît que s'il existe
+ *  déjà, ou si la création échoue — la période suivante ou une autre se choisissent de
+ *  l'en-tête du studio.
+ *
  *  Et les périodes qu'elle propose pour un numéro : celle en cours, la suivante. */
 import { reactive } from 'vue'
 import { shortPeriod } from './catalog'
@@ -17,13 +22,26 @@ export const newPublication = reactive({
   source: 'template' as Source,
   /** le modèle choisi d'avance ; null : le premier de son type */
   templateId: null as number | null,
+  /** créer sans rien demander le numéro de la période en cours de `templateId` */
+  direct: false,
+  /** le modèle dont un numéro se crée ainsi : son bouton attend */
+  creating: null as number | null,
 })
 
-export function openNewPublication(preset: { kind?: Kind; source?: Source; templateId?: number | null } = {}) {
+export function openNewPublication(
+  preset: { kind?: Kind; source?: Source; templateId?: number | null; direct?: boolean } = {},
+) {
   newPublication.kind = preset.kind ?? 'bulletin'
   newPublication.source = preset.source ?? 'template'
   newPublication.templateId = preset.templateId ?? null
+  newPublication.direct = Boolean(preset.direct && preset.templateId != null)
   newPublication.open = true
+}
+
+/** « Nouveau numéro », « Nouveau flash » d'un modèle : celui de la période en cours */
+export function newIssueOf(tpl: { id: number; kind: Kind }) {
+  if (newPublication.creating != null) return
+  openNewPublication({ kind: tpl.kind, templateId: tpl.id, direct: true })
 }
 
 /** ce que couvrira un numéro de cette période : « N° 32 · 11–20 nov. 2026 » pour un

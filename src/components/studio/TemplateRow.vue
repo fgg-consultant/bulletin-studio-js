@@ -11,7 +11,7 @@ import type { BulletinMeta } from '../../api'
 import { describe, issuesOf, schedule, statusOf } from '../../catalog'
 import { formatDayOf, formatWhen, t } from '../../i18n'
 import { library } from '../../library'
-import { openNewPublication } from '../../newPublication'
+import { newIssueOf, newPublication } from '../../newPublication'
 import { href } from '../../router'
 import KindTile from './KindTile.vue'
 import ServiceIcon from './ServiceIcon.vue'
@@ -82,9 +82,14 @@ const open = computed(() => href({ name: 'template', id: props.tpl.id }))
       <span class="font-semibold">{{ summary.count }}</span>
       <span class="truncate text-[13px] text-slate-500">{{ summary.last }}</span>
     </a>
-    <button type="button" class="bs-btn bs-btn-secondary text-sky-700!" @click="openNewPublication({ kind: tpl.kind, templateId: tpl.id })">
+    <button
+      type="button"
+      class="bs-btn bs-btn-secondary text-sky-700!"
+      :disabled="newPublication.creating === tpl.id"
+      @click="newIssueOf(tpl)"
+    >
       <Plus :size="15" aria-hidden="true" />
-      {{ t(tpl.kind === 'flash' ? 'templates.newFlash' : 'templates.newIssue') }}
+      {{ t(newPublication.creating === tpl.id ? 'newPublication.creating' : tpl.kind === 'flash' ? 'templates.newFlash' : 'templates.newIssue') }}
     </button>
     <a :href="open" :aria-label="t('templates.open', { title: tpl.title })" class="bs-btn bs-btn-icon">
       <ChevronRight :size="18" class="rtl:rotate-180" aria-hidden="true" />

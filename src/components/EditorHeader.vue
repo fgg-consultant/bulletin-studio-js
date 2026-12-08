@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { Check, Download, ExternalLink, FileText, Monitor, Plus, Printer, Smartphone, Upload } from 'lucide-vue-next'
 import { crumb } from '../catalog'
 import { t } from '../i18n'
-import { openNewPublication } from '../newPublication'
+import { newIssueOf, newPublication } from '../newPublication'
 import { href } from '../router'
 import { doc, exportJson, exportPdf, publishCurrent, ui } from '../store'
 import Breadcrumbs from './studio/Breadcrumbs.vue'
@@ -96,10 +96,11 @@ const modes = [
         v-if="doc.isTemplate && doc.id"
         type="button"
         class="bs-btn bs-btn-primary min-h-9!"
-        @click="openNewPublication({ kind: doc.kind, templateId: doc.id })"
+        :disabled="newPublication.creating === doc.id"
+        @click="newIssueOf({ id: doc.id, kind: doc.kind })"
       >
         <Plus :size="15" aria-hidden="true" />
-        {{ t(flash ? 'templates.newFlash' : 'templates.newIssue') }}
+        {{ t(newPublication.creating === doc.id ? 'newPublication.creating' : flash ? 'templates.newFlash' : 'templates.newIssue') }}
       </button>
       <button
         v-else

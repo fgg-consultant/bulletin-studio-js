@@ -41,10 +41,12 @@ Routing par hash (`router.ts`) :
 | `#/bulletins?…` | toutes les publications, filtrées par titre, type, statut, modèle ; les filtres vivent dans l'adresse |
 | `#/b/<id>` | l'éditeur |
 
-« Nouvelle publication » (en-tête, ligne d'un modèle, éditeur d'un modèle) ouvre une
-fenêtre : un bulletin ou un flash, d'un modèle pour la période en cours, la suivante ou
-celle d'un autre jour, ou sans modèle à partir d'une mise en page de `templates.ts`. Elle
-prévient quand un numéro de la période existe déjà.
+« Nouvelle publication » (en-tête du studio) ouvre une fenêtre : un bulletin ou un
+flash, d'un modèle pour la période en cours, la suivante ou celle d'un autre jour, ou sans
+modèle à partir d'une mise en page de `templates.ts`. Elle prévient quand un numéro de la
+période existe déjà. « Nouveau numéro » et « Nouveau flash » d'un modèle (sa ligne, sa
+page, son éditeur) créent celui de la période en cours sans rien demander ; la fenêtre ne
+paraît que s'il existe déjà, ou pour dire une erreur.
 
 Dans l'éditeur, la première ligne dit où l'on est (Accueil › Modèles › le modèle › N° 32 ·
 11–20 nov. 2026) et la seconde ce qu'on modifie, dans la couleur de sa nature : un numéro

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newPublication, openNewPublication, periodChoices, periodLabel } from './newPublication'
+import { newIssueOf, newPublication, openNewPublication, periodChoices, periodLabel } from './newPublication'
 import { plain } from './testing'
 
 
@@ -36,5 +36,21 @@ describe('openNewPublication', () => {
     expect(newPublication).toMatchObject({ open: true, kind: 'flash', source: 'template', templateId: 4 })
     openNewPublication()
     expect(newPublication).toMatchObject({ open: true, kind: 'bulletin', source: 'template', templateId: null })
+  })
+
+  it('asks nothing for the issue of a template, unless told which', () => {
+    openNewPublication({ kind: 'flash', templateId: 4 })
+    expect(newPublication.direct).toBe(false)
+    newIssueOf({ id: 7, kind: 'bulletin' })
+    expect(newPublication).toMatchObject({ open: true, kind: 'bulletin', templateId: 7, direct: true })
+    openNewPublication({ direct: true })
+    expect(newPublication.direct).toBe(false) // no template to make it from
+  })
+
+  it('makes one issue at a time', () => {
+    newPublication.creating = 7
+    newIssueOf({ id: 8, kind: 'bulletin' })
+    expect(newPublication.templateId).not.toBe(8)
+    newPublication.creating = null
   })
 })

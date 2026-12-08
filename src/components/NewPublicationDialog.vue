@@ -2,6 +2,9 @@
 /** « Nouvelle publication » : un bulletin ou un flash, d'un modèle pour une période, ou
  *  sans modèle à partir d'une mise en page. Il s'ouvre en brouillon dans l'éditeur.
  *
+ *  Ouverte depuis un modèle (`direct`), elle crée le numéro de la période en cours sans
+ *  se montrer ; elle ne paraît que s'il existe déjà, ou pour dire une erreur.
+ *
  *  Un <dialog> natif : le navigateur garde le focus dedans, Échap le ferme. */
 import { computed, nextTick, ref, watch } from 'vue'
 import { FileText, Megaphone, X } from 'lucide-vue-next'
@@ -85,6 +88,7 @@ watch(
     otherDate.value = today.value
     day.value = today.value
     starterKey.value = ''
+    if (newPublication.direct && (await createDirectly())) return
     await nextTick()
     dialog.value?.showModal()
     void refresh()
@@ -117,8 +121,23 @@ function close() {
   newPublication.open = false
 }
 
-async function create() {
-  if (!ready.value || busy.value) return
+/** depuis un modèle : vrai si le numéro est créé ; faux s'il faut la fenêtre — un
+ *  numéro de la période existe déjà (on le rouvrira plutôt que d'en faire deux), ou
+ *  l'erreur est à dire */
+async function createDirectly(): Promise<boolean> {
+  const id = newPublication.templateId
+  newPublication.creating = id
+  try {
+    await refresh() // un brouillon automatique l'a peut-être préparé depuis
+    if (template.value?.id !== id || existing.value) return false
+    return await create()
+  } finally {
+    newPublication.creating = null
+  }
+}
+
+async function create(): Promise<boolean> {
+  if (!ready.value || busy.value) return false
   busy.value = true
   error.value = null
   try {
@@ -140,8 +159,10 @@ async function create() {
     close()
     void refresh()
     go({ name: 'editor', id })
+    return true
   } catch (e) {
     error.value = (e as Error).message
+    return false
   } finally {
     busy.value = false
   }
