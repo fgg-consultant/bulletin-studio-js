@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Le cadre des pages du studio (pas de l'éditeur, qui a le sien) : l'en-tête avec les
- *  trois sections, la cloche des brouillons automatiques à relire et « Nouvelle
+/** Le cadre des pages du studio (pas de l'éditeur, qui a le sien) : l'en-tête avec ses
+ *  sections, la cloche des brouillons automatiques à relire et « Nouvelle
  *  publication », puis la page, défilante sous l'en-tête. */
 import { computed } from 'vue'
 import { Bell, Plus } from 'lucide-vue-next'
@@ -10,12 +10,13 @@ import { library } from '../../library'
 import { openNewPublication } from '../../newPublication'
 import { href } from '../../router'
 
-const props = defineProps<{ section: 'home' | 'templates' | 'bulletins' }>()
+const props = defineProps<{ section: 'home' | 'templates' | 'bulletins' | 'settings' }>()
 
 const tabs = [
   { key: 'home', label: 'nav.home', href: href({ name: 'home' }) },
   { key: 'templates', label: 'nav.templates', href: href({ name: 'templates' }) },
   { key: 'bulletins', label: 'nav.bulletins', href: href({ name: 'bulletins', query: {} }) },
+  { key: 'settings', label: 'nav.settings', href: href({ name: 'settings' }) },
 ] as const
 
 const waiting = computed(() => notifications(library.items).length)

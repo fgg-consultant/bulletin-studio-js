@@ -14,12 +14,13 @@ describe('parse', () => {
     ['#/b/7', { name: 'editor', id: 7 }],
     ['#/bulletins', { name: 'bulletins', query: {} }],
     ['#/bulletins?kind=flash&q=pluie', { name: 'bulletins', query: { kind: 'flash', q: 'pluie' } }],
+    ['#/settings', { name: 'settings' }],
   ])('%s', (hash, route) => {
     expect(parse(hash)).toEqual(route)
   })
 
   it('falls back on the home page for what it does not know', () => {
-    for (const hash of ['#/b/abc', '#/b/', '#/templates/12/x', '#/nowhere', '#/b/1/2'])
+    for (const hash of ['#/b/abc', '#/b/', '#/templates/12/x', '#/nowhere', '#/b/1/2', '#/settings/x'])
       expect(parse(hash)).toEqual({ name: 'home' })
   })
 })
@@ -34,6 +35,7 @@ describe('href', () => {
       { name: 'template', id: 3 },
       { name: 'editor', id: 42 },
       { name: 'bulletins', query: { status: 'draft', template: 'none' } },
+      { name: 'settings' },
     ]
     for (const r of routes) expect(parse(href(r))).toEqual(r)
   })

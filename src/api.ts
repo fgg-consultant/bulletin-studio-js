@@ -12,6 +12,7 @@ const MAP_CONFIG = mount?.dataset.mapConfigUrl ?? ''
 // seulement sur un climweb météorologique (forecastmanager installé)
 const FORECAST = mount?.dataset.forecastUrl ?? ''
 const FORECAST_CITIES = mount?.dataset.forecastCitiesUrl ?? ''
+const SETTINGS = mount?.dataset.settingsUrl ?? ''
 
 /** le fuseau du site : celui du brouillon quotidien, pas forcément celui du navigateur */
 export const siteTimeZone = mount?.dataset.timeZone ?? ''
@@ -23,14 +24,25 @@ export interface SocialAccount {
   icon: string | null
 }
 
-function socialAccounts(json: string | undefined): SocialAccount[] {
+/** un attribut JSON du point de montage ; null s'il manque ou ne se lit pas */
+function parsed(json: string | undefined): unknown {
   try {
-    const accounts: unknown = JSON.parse(json || '[]')
-    return Array.isArray(accounts) ? (accounts as SocialAccount[]) : []
+    return JSON.parse(json || 'null')
   } catch {
-    return []
+    return null
   }
 }
+
+function socialAccounts(json: string | undefined): SocialAccount[] {
+  const accounts = parsed(json)
+  return Array.isArray(accounts) ? (accounts as SocialAccount[]) : []
+}
+
+/** les réglages du studio tels que le serveur les garde, à l'ouverture : settings.ts
+ *  les complète */
+export const storedSettings: unknown = parsed(mount?.dataset.settings)
+/** cet utilisateur peut-il les changer (superutilisateur, ou un groupe qui en a le droit) */
+export const canChangeSettings = mount?.dataset.canChangeSettings !== undefined
 
 /** l'identité de l'organisation (réglages climweb > Organisation) : en tête du bulletin
  *  imprimé, logo, drapeau, et le texte que la barre de climweb met à côté ; à sa fin,
@@ -168,6 +180,10 @@ export interface BulletinPayload {
 }
 
 export const listProductPages = () => call<ProductPage[]>(PRODUCT_PAGES)
+
+/** enregistre les réglages du studio ; rend ceux que le serveur garde désormais */
+export const saveSettings = (values: unknown) =>
+  call<unknown>(SETTINGS, { method: 'PUT', body: JSON.stringify(values) })
 
 export const list = () => call<BulletinMeta[]>(API)
 

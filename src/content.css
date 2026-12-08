@@ -434,11 +434,13 @@
   font-weight: 700;
   line-height: 1.1;
 }
+/* les couleurs des réglages du studio, que le html porte (cities.ts) ; celles d'avant
+   eux pour une page publiée sans */
 .bs-tmax {
-  color: #dc2626;
+  color: var(--bs-tmax, #dc2626);
 }
 .bs-tmin {
-  color: #1d4ed8;
+  color: var(--bs-tmin, #1d4ed8);
 }
 /* « °C », « 2 m/s » : gardés dans cet ordre au milieu d'un texte arabe */
 .bs-unit,

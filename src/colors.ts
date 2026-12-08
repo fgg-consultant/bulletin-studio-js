@@ -23,3 +23,18 @@ export const headerDark = (bg: string, photo: boolean) => (bg === TRANSPARENT ? 
 /** la couleur du pied du PDF : celle de l'en-tête du bulletin, s'il en a une */
 export const footerColor = (bg: string | undefined) =>
   bg === undefined ? HEADER_BG : bg === TRANSPARENT ? FOOTER_PLAIN : bg
+
+/** La luminance relative d'une couleur #rrggbb (WCAG 2) ; 1 pour ce qui n'en est pas une,
+ *  qu'aucun contraste ne signale alors. */
+function luminance(hex: string): number {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return 1
+  const [r = 0, g = 0, b = 0] = (hex.match(/[0-9a-f]{2}/gi) ?? []).map((h) => {
+    const c = parseInt(h, 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Le contraste d'une couleur de texte sur le blanc de la page, de 1 à 21 (WCAG 2) :
+ *  sous 3, un chiffre en gras se lit mal. */
+export const contrastOnWhite = (hex: string) => 1.05 / (luminance(hex) + 0.05)

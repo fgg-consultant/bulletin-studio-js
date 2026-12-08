@@ -39,6 +39,7 @@ Routing par hash (`router.ts`) :
 | `#/templates/<id>` | un modèle : ses réglages, son prochain brouillon, ses numéros année par année |
 | `#/templates/new` | nouveau modèle : produit climweb + point de départ (`#/new` y mène aussi) |
 | `#/bulletins?…` | toutes les publications, filtrées par titre, type, statut, modèle ; les filtres vivent dans l'adresse |
+| `#/settings` | les réglages du studio, ceux de tout le site |
 | `#/b/<id>` | l'éditeur |
 
 « Nouvelle publication » (en-tête du studio) ouvre une fenêtre : un bulletin ou un
@@ -55,6 +56,18 @@ automatiques), une publication sans modèle (son jour).
 
 La liste des bulletins est lue une fois par page (`library.ts`) ; tout ce que les pages en
 tirent est calculé dans `catalog.ts`, pur.
+
+Les **réglages** (`settings.ts`, `SettingsPage.vue`) valent pour tous les bulletins et
+flashs du site, là où l'identité d'un flash est celle de son modèle : d'abord les valeurs
+par défaut, que prend un bloc qu'on ajoute (le fond des cartes et des animations ; les
+blocs déjà posés gardent le leur), puis une section par sorte de bloc (les couleurs des
+températures maximales et minimales des prévisions par ville), que le rendu suit. Ces
+couleurs sont écrites dans le html (`--bs-tmax`, `--bs-tmin` sur `.bs-cities`) : une page
+publiée garde celles de sa publication jusqu'à la suivante. Le serveur les garde telles
+que le studio les envoie (`api/settings/`) ; `settingsOf` complète et vérifie ce qu'il lit,
+un réglage ajouté plus tard ne demande rien au serveur. On les modifie sur une copie,
+qu'« Enregistrer » envoie ; sans le droit de les changer (superutilisateur, ou un groupe
+qui l'a reçu dans Wagtail), on les lit seulement.
 
 ## Langues
 
@@ -118,7 +131,8 @@ et sa légende — un numéro archivé doit continuer d'afficher les données de
 
 - Le fond de carte se choisit par carte, parmi ceux du sélecteur de la carte d'accueil de
   climweb, mêmes ids et mêmes sources (`src/basemaps.ts`, une copie : climweb ne les
-  expose que dans son bundle) : OpenFreeMap clair (le défaut), coloré ou sombre, gris
+  expose que dans son bundle) : OpenFreeMap clair (le défaut, sauf autre choix des
+  réglages), coloré ou sombre, gris
   clair d'Esri, OpenTopoMap. Pas son « OSM Standard », dont les tuiles ne s'affichaient
   pas. Le document ne garde que l'id. La couche et les frontières passent sous les noms
   de lieux d'un fond vectoriel ; un fond qui ne se charge pas cède la place à un fond
@@ -213,6 +227,7 @@ ou carte de prévision (`firstImageId`, envoyé en `shareImage` à chaque enregi
 src/
   api.ts                    client du store climweb (product-pages, CRUD, publish)
   router.ts                 routes par hash, et leurs adresses
+  settings.ts               les réglages du studio : valeurs par défaut des blocs, allure de chaque sorte
   library.ts                la liste des bulletins, partagée par les pages
   catalog.ts                ce que les pages en tirent : à publier, filtres, libellés (pur)
   periods.ts                période d'un numéro selon la cadence, son rang (pur, = periods.py)
@@ -237,6 +252,7 @@ src/
     TemplatePage.vue        un modèle et ses numéros
     BulletinsPage.vue       les publications, filtrées
     NewTemplatePage.vue     nouveau modèle : produit climweb + point de départ
+    SettingsPage.vue        les réglages du studio
   components/
     studio/                 le cadre des pages (en-tête, sections), fil d'Ariane, pastilles
     NewPublicationDialog.vue  la fenêtre « Nouvelle publication »

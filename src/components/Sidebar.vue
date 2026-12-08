@@ -18,9 +18,9 @@ import {
 } from 'lucide-vue-next'
 import { newAnimation } from '../animation/block'
 import { hasForecast } from '../api'
-import { DEFAULT_BASEMAP } from '../basemaps'
 import { defaultBadges } from '../fields'
 import { t } from '../i18n'
+import { settings } from '../settings'
 import { doc, ui, uid } from '../store'
 import FlashSettings from './FlashSettings.vue'
 import type { Block, BlockType } from '../types'
@@ -60,7 +60,7 @@ const content: PaletteItem[] = [
     icon: MapIcon,
     create: () => ({
       id: uid(), type: 'map', layerId: null, layerTitle: '', tiles: null,
-      time: null, legend: null, bounds: null, height: 'md', basemap: DEFAULT_BASEMAP,
+      time: null, legend: null, bounds: null, height: 'md', basemap: settings.defaults.basemap,
     }),
   },
   { key: 'animation', label: t('sidebar.animation'), type: 'animation', icon: Film, create: () => newAnimation(uid()) },

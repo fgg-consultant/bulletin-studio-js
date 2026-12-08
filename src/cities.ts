@@ -7,9 +7,11 @@
  *  arrondies pour l'affichage, jamais recalculées. Une colonne qu'aucune ville ne
  *  renseigne disparaît (un office qui ne publie pas le vent n'a pas de colonne vent).
  *  La flèche du vent passe par un `style` inline : seul moyen de l'orienter dans un
- *  HTML assaini, sans svg ni script. */
+ *  HTML assaini, sans svg ni script. Les couleurs des températures aussi : celles des
+ *  réglages du studio, écrites dans le html, qu'une page publiée garde. */
 import { esc } from './esc'
 import { formatDay, locale, t } from './i18n'
+import { settings, type StudioSettings } from './settings'
 import type { CitiesBlock, CityForecastRow } from './types'
 
 const POINTS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const
@@ -22,6 +24,11 @@ const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
 const tenth = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 // arrondie avant, et + 0 : -0,3 °C s'écrit 0, pas -0
 const temp = (v: number | null) => (v === null ? '—' : whole.format(Math.round(v) + 0))
+
+/** Les couleurs des températures (content.css les lit), celles des réglages du moment
+ *  par défaut. Des #rrggbb vérifiés (settingsOf) : rien d'autre n'entre dans l'attribut. */
+export const temperatureColors = (c: StudioSettings['cities'] = settings.cities) =>
+  `--bs-tmax:${c.max};--bs-tmin:${c.min}`
 
 /** les lignes montrées : les villes choisies, dans l'ordre choisi ; toutes sinon */
 export function shownRows(b: Pick<CitiesBlock, 'rows' | 'cities'>): CityForecastRow[] {
@@ -83,5 +90,5 @@ export function citiesHtml(b: CitiesBlock): string {
     ? ` · <span class="bs-tmax">${esc(t('cities.max'))}</span> / <span class="bs-tmin">${esc(t('cities.min'))}</span>`
     : ''
   const meta = esc(t('cities.forecastFor', { date: formatDay(b.date), period: b.periodLabel }))
-  return `<div class="bs-cities"><div class="bs-cities-grid">${tables}</div><p class="bs-cities-meta">${meta}${key}</p></div>`
+  return `<div class="bs-cities" style="${temperatureColors()}"><div class="bs-cities-grid">${tables}</div><p class="bs-cities-meta">${meta}${key}</p></div>`
 }

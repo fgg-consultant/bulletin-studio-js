@@ -6,6 +6,7 @@
  *    #/templates/new       nouveau modèle (#/new, l'ancienne adresse, y mène aussi)
  *    #/templates/<id>      un modèle et ses numéros
  *    #/bulletins?…         les publications, filtrées (kind, status, template, q, page)
+ *    #/settings            les réglages du studio
  *    #/b/<id>              l'éditeur
  *
  *  Une adresse inconnue retombe sur l'accueil. */
@@ -17,6 +18,7 @@ export type Route =
   | { name: 'newTemplate' }
   | { name: 'template'; id: number }
   | { name: 'bulletins'; query: Record<string, string> }
+  | { name: 'settings' }
   | { name: 'editor'; id: number }
 
 /** les filtres laissés à leur valeur par défaut n'encombrent pas l'adresse */
@@ -38,6 +40,8 @@ export function href(r: Route): string {
       return `#/templates/${r.id}`
     case 'bulletins':
       return withQuery('#/bulletins', r.query)
+    case 'settings':
+      return '#/settings'
     case 'editor':
       return `#/b/${r.id}`
   }
@@ -57,6 +61,7 @@ export function parse(hash: string): Route {
   }
   if (segments.length === 1 && segments[0] === 'bulletins')
     return { name: 'bulletins', query: Object.fromEntries(new URLSearchParams(search)) }
+  if (segments.length === 1 && segments[0] === 'settings') return { name: 'settings' }
   if (segments.length === 2 && segments[0] === 'b') {
     const b = id(segments[1])
     if (b !== null) return { name: 'editor', id: b }

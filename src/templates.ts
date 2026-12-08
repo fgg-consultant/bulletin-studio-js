@@ -10,10 +10,10 @@ import {
 } from 'lexical'
 import { newAnimation } from './animation/block'
 import { hasForecast } from './api'
-import { DEFAULT_BASEMAP } from './basemaps'
 import { AS_FIELDS, defaultBadges } from './fields'
 import { t } from './i18n'
 import { nodes, theme } from './lexical'
+import { settings } from './settings'
 import { uid } from './store'
 import type { Block, Cadence, HeaderBlock, Kind, TextBlock } from './types'
 
@@ -87,7 +87,7 @@ const cities = (dayOffset: number): Block => ({
 /** une carte geomanager à choisir ; dans un flash, elle prend la place qui reste */
 const map = (suggest?: 'satellite'): Block => ({
   id: uid(), type: 'map', layerId: null, layerTitle: '', tiles: null,
-  time: null, legend: null, bounds: null, height: 'md', basemap: DEFAULT_BASEMAP, ...(suggest && { suggest }),
+  time: null, legend: null, bounds: null, height: 'md', basemap: settings.defaults.basemap, ...(suggest && { suggest }),
 })
 /** le bandeau d'un flash : ce qu'il annonce, et le jour, sur l'image même — une image
  *  transférée de groupe en groupe perd tout le reste */
