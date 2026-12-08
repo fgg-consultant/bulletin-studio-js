@@ -130,6 +130,13 @@ et sa légende — un numéro archivé doit continuer d'afficher les données de
   `{time}` par `map.ts`. Dates et légende viennent des capabilities du service, lues dans
   le navigateur (`wms.ts`) comme le fait la carte de geomanager ; la légende est l'image
   que publie le service, posée sur la carte.
+- Le style d'une couche WMS se choisit dans une liste, chaque style avec sa légende (le
+  LegendURL des capabilities, sinon un GetLegendGraphic ; `wmsStyles.ts`,
+  `StylePicker.vue`), sur une carte comme sur une animation ; la liste ne paraît que
+  pour une couche qui en a plusieurs (souvent chez ECMWF, jamais chez eStation). Le
+  style choisi est le paramètre `STYLES` du gabarit gardé dans le document : vide, le
+  style par défaut du service, celui des documents d'avant. La légende de la carte le
+  suit : celle en couleurs de geomanager ne vaut que pour le style par défaut.
 - Une couche transparente ressemble à une carte en panne. L'éditeur dit sur la carte si
   elle se charge, si le service l'a refusée, ou si elle n'a rien à montrer sur la vue à
   cette date (une image GetMap de la vue entièrement transparente) : c'est le cas de
@@ -214,7 +221,8 @@ src/
   store.ts                  état réactif du doc ouvert + sélection + helpers (remove/duplicate/export)
   render.ts                 document → HTML publié
   map.ts                    rendu d'une carte, partagé éditeur / page publiée
-  wms.ts                    dates et légende d'une couche WMS, lues dans les capabilities
+  wms.ts                    dates et styles d'une couche WMS, lus dans les capabilities
+  wmsStyles.ts              les styles d'une couche WMS, leur légende, le style que demande un gabarit
   layers.ts                 couches du catalogue geomanager : tuiles, dates, légende (cartes et animations)
   animation/                l'animation d'un flash : dates (steps), lecture (player), capture (record), GIF (gif)
   embed.ts                  hydratation des cartes sur la page publiée
@@ -242,6 +250,7 @@ src/
     FlashCanvas.vue         le carré d'un flash réseaux sociaux
     FlashPanel.vue          le texte du post et le partage d'un flash
     LayerPicker.vue         le choix d'une couche du catalogue (carte, animation)
+    StylePicker.vue         le choix du style d'une couche WMS, chacun avec sa légende
     AnimationSettings.vue   les réglages d'une animation : dates, nombre d'images, vitesse
     CaptionEditor.vue       l'éditeur du texte du post, au format WhatsApp
     BlockRenderer.vue       cadre commun d'un bloc (sélection, déplacer/dupliquer/supprimer)

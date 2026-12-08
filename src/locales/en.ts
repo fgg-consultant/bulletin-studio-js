@@ -412,6 +412,8 @@ const en = {
     allCategories: 'All categories',
     changeLayer: 'Change layer',
     basemap: 'Base map',
+    style: 'Style',
+    styleDefault: 'default',
     loading: 'Loading…',
     date: 'Map date',
     noGeomanager: 'Geomanager is not available on this site.',

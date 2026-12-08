@@ -398,6 +398,8 @@ const es: Catalog = {
     allCategories: 'Todas las categorías',
     changeLayer: 'Cambiar de capa',
     basemap: 'Mapa base',
+    style: 'Estilo',
+    styleDefault: 'predeterminado',
     loading: 'Cargando…',
     date: 'Fecha del mapa',
     noGeomanager: 'Geomanager no está disponible en este sitio.',

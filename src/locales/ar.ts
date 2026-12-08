@@ -397,6 +397,8 @@ const ar: Catalog = {
     allCategories: 'كل الفئات',
     changeLayer: 'تغيير الطبقة',
     basemap: 'الخريطة الأساسية',
+    style: 'النمط',
+    styleDefault: 'افتراضي',
     loading: 'جارٍ التحميل…',
     date: 'تاريخ الخريطة',
     noGeomanager: 'Geomanager غير متاح على هذا الموقع.',

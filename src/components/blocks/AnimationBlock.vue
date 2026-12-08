@@ -20,6 +20,7 @@ import { FLASH_PIXEL_RATIO } from '../../share'
 import { doc, ui } from '../../store'
 import type { AnimationBlock } from '../../types'
 import { timeLabel } from '../../wms'
+import type { WmsStyle } from '../../wmsStyles'
 import AnimationSettings from '../AnimationSettings.vue'
 import LayerPicker from '../LayerPicker.vue'
 
@@ -41,6 +42,8 @@ const changing = ref(false)
 const available = ref<string[]>([])
 /** sa date par défaut : la fin des « plus récentes » */
 const current = ref<string | null>(null)
+/** les styles de la couche, lus avec ses dates ; le choisi est dans `tiles` */
+const styles = ref<WmsStyle[]>([])
 const reading = ref(false)
 
 /** Choisir une couche : ses tuiles, et ses dates les plus récentes. Une couche d'une
@@ -51,6 +54,7 @@ async function pick(layer: api.GeoLayer) {
   config.value = cfg
   available.value = data.times
   current.value = data.current
+  styles.value = data.styles
   props.block.layerId = layer.id
   props.block.layerTitle = layer.name
   props.block.tiles = data.tiles
@@ -71,6 +75,7 @@ async function readTimes(refresh: boolean) {
     const data = await layerData(layer)
     available.value = data.times
     current.value = data.current
+    styles.value = data.styles
     if (!refresh || !props.block.latest) return
     const times = stepsEndingAt(data.times, data.current, props.block.frames)
     if (times.length >= MIN_FRAMES && times.join() !== props.block.times.join()) props.block.times = times
@@ -171,6 +176,7 @@ function changeLayer() {
   props.block.tiles = null
   props.block.layerId = null
   available.value = []
+  styles.value = []
   changing.value = true
 }
 </script>
@@ -202,6 +208,7 @@ function changeLayer() {
         :block="block"
         :available="available"
         :current="current"
+        :styles="styles"
         :reading="reading"
         :frame="frame"
         :playing="playing"

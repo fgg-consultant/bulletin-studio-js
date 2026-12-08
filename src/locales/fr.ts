@@ -397,6 +397,8 @@ const fr: Catalog = {
     allCategories: 'Toutes les catégories',
     changeLayer: 'Changer de couche',
     basemap: 'Fond de carte',
+    style: 'Style',
+    styleDefault: 'par défaut',
     loading: 'Chargement…',
     date: 'Date de la carte',
     noGeomanager: 'Geomanager n’est pas disponible sur ce site.',

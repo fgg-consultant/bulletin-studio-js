@@ -4,13 +4,15 @@ import { Crop, Layers, Map as MapIcon, RefreshCw, Satellite } from 'lucide-vue-n
 import type * as api from '../../api'
 import { basemapOf, BASEMAPS } from '../../basemaps'
 import { locale, t } from '../../i18n'
-import { findLayer, layerData, legendOf, mapConfig } from '../../layers'
+import { findLayer, layerData, legendOf, mapConfig, type LayerData } from '../../layers'
 import * as wms from '../../wms'
+import { styleOf, withStyle } from '../../wmsStyles'
 import { legendHtml, MAP_HEIGHTS, mountMap, tileUrl, type MountedMap } from '../../map'
 import { FLASH_PIXEL_RATIO } from '../../share'
 import { doc, ui } from '../../store'
 import type { MapBlock } from '../../types'
 import LayerPicker from '../LayerPicker.vue'
+import StylePicker from '../StylePicker.vue'
 
 const props = defineProps<{ block: MapBlock; selected: boolean }>()
 
@@ -32,36 +34,51 @@ const basemap = computed({
 const canvas = ref<HTMLElement | null>(null)
 const mounted = shallowRef<MountedMap | null>(null)
 
-const times = ref<string[]>([])
+/** la couche, et ce que son service en dit : ses dates, ses styles. Pas stockés, ils
+ *  changent : seuls la date et le style choisis sont figés dans le document. */
+const layer = shallowRef<api.GeoLayer | null>(null)
+const data = shallowRef<LayerData | null>(null)
+const times = computed(() => data.value?.times ?? [])
+const styles = computed(() => data.value?.styles ?? [])
 const config = shallowRef<api.MapConfig | null>(null)
 /** après « Changer de couche » : la liste d'emblée, sans repasser par l'invite */
 const changing = ref(false)
 
-/** Choisir une couche fige aussi ses tuiles, sa date et sa légende dans le document. */
-async function pick(layer: api.GeoLayer) {
-  const [data, cfg] = await Promise.all([layerData(layer), mapConfig()])
+/** Choisir une couche fige aussi ses tuiles, sa date et sa légende dans le document ;
+ *  son style est celui du service par défaut. */
+async function pick(picked: api.GeoLayer) {
+  const [read, cfg] = await Promise.all([layerData(picked), mapConfig()])
   config.value = cfg
-  props.block.layerId = layer.id
-  props.block.layerTitle = layer.name
-  props.block.tiles = data.tiles
-  times.value = data.times
-  props.block.time = data.current
-  props.block.legend = legendOf(layer, data)
+  layer.value = picked
+  data.value = read
+  props.block.layerId = picked.id
+  props.block.layerTitle = picked.name
+  props.block.tiles = read.tiles
+  props.block.time = read.current
+  props.block.legend = legendOf(picked, read)
   props.block.bounds = props.block.bounds ?? cfg.bounds ?? null
   changing.value = false
 }
 
-/** Les dates disponibles ne sont pas stockées : elles changent, seule celle du
- *  bulletin est figée. On les redemande quand l'auteur veut en changer. */
-const timesLoading = ref(false)
-async function loadTimes() {
-  timesLoading.value = true
+/** Ses dates et ses styles, redemandés quand l'auteur veut en changer. */
+const loading = ref(false)
+async function loadLayer() {
+  loading.value = true
   try {
-    const layer = props.block.layerId ? await findLayer(props.block.layerId) : null
-    if (layer) times.value = (await layerData(layer)).times
+    const found = props.block.layerId ? await findLayer(props.block.layerId) : null
+    if (!found) return
+    data.value = await layerData(found)
+    layer.value = found
   } finally {
-    timesLoading.value = false
+    loading.value = false
   }
+}
+
+/** Un autre style : le gabarit le demande au service, la légende le suit. */
+function setStyle(name: string) {
+  if (!props.block.tiles || !layer.value || !data.value) return
+  props.block.tiles = withStyle(props.block.tiles, name)
+  props.block.legend = legendOf(layer.value, data.value, name)
 }
 
 /** la date figée reste choisissable même sortie de la liste du service (ses 60
@@ -136,7 +153,7 @@ watch(
   () => props.selected,
   (on) => {
     if (!on) return
-    if (props.block.layerId && !times.value.length) loadTimes().catch(() => {})
+    if (props.block.layerId && !data.value) loadLayer().catch(() => {})
   },
 )
 
@@ -175,52 +192,55 @@ onBeforeUnmount(() => {
     </template>
 
     <Teleport defer to="#bs-flash-tools" :disabled="!backdrop">
-      <div v-if="block.tiles && selected" class="mt-2 flex flex-wrap items-center gap-2" @click.stop>
-        <span class="text-xs font-medium text-slate-600">{{ block.layerTitle }}</span>
-        <select
-          v-if="times.length"
-          v-model="block.time"
-          class="rounded border border-slate-200 py-1 ps-2 pe-7 text-xs focus:outline-1 focus:outline-sky-600"
-          :aria-label="t('map.date')"
-        >
-          <option v-for="ts in timeOptions" :key="ts" :value="ts">{{ wms.timeLabel(ts, locale) }}</option>
-        </select>
-        <span v-else-if="timesLoading" class="text-xs text-slate-400">{{ t('map.loading') }}</span>
-        <label class="flex items-center gap-1 text-slate-500" :title="t('map.basemap')">
-          <Layers :size="12" aria-hidden="true" />
+      <div v-if="block.tiles && selected" class="mt-2 flex flex-col gap-2" @click.stop>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-600">{{ block.layerTitle }}</span>
           <select
-            v-model="basemap"
-            class="rounded border border-slate-200 py-1 ps-2 pe-7 text-xs text-slate-800 focus:outline-1 focus:outline-sky-600"
-            :aria-label="t('map.basemap')"
+            v-if="times.length"
+            v-model="block.time"
+            class="rounded border border-slate-200 py-1 ps-2 pe-7 text-xs focus:outline-1 focus:outline-sky-600"
+            :aria-label="t('map.date')"
           >
-            <option v-for="b in BASEMAPS" :key="b.id" :value="b.id">{{ t(`basemaps.${b.label}`) }}</option>
+            <option v-for="ts in timeOptions" :key="ts" :value="ts">{{ wms.timeLabel(ts, locale) }}</option>
           </select>
-        </label>
-        <div v-if="!flash" class="flex rounded border border-slate-200 p-0.5">
+          <span v-else-if="loading" class="text-xs text-slate-400">{{ t('map.loading') }}</span>
+          <label class="flex items-center gap-1 text-slate-500" :title="t('map.basemap')">
+            <Layers :size="12" aria-hidden="true" />
+            <select
+              v-model="basemap"
+              class="rounded border border-slate-200 py-1 ps-2 pe-7 text-xs text-slate-800 focus:outline-1 focus:outline-sky-600"
+              :aria-label="t('map.basemap')"
+            >
+              <option v-for="b in BASEMAPS" :key="b.id" :value="b.id">{{ t(`basemaps.${b.label}`) }}</option>
+            </select>
+          </label>
+          <div v-if="!flash" class="flex rounded border border-slate-200 p-0.5">
+            <button
+              v-for="sz in SIZES"
+              :key="sz"
+              class="rounded px-2 py-0.5 text-[10px] font-semibold"
+              :class="block.height === sz ? 'bg-sky-50 text-sky-700' : 'text-slate-400 hover:text-slate-600'"
+              @click="block.height = sz"
+            >
+              {{ sz.toUpperCase() }}
+            </button>
+          </div>
           <button
-            v-for="sz in SIZES"
-            :key="sz"
-            class="rounded px-2 py-0.5 text-[10px] font-semibold"
-            :class="block.height === sz ? 'bg-sky-50 text-sky-700' : 'text-slate-400 hover:text-slate-600'"
-            @click="block.height = sz"
+            v-if="!flash"
+            class="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
+            :title="t('map.frameHint')"
+            @click="frame"
           >
-            {{ sz.toUpperCase() }}
+            <Crop :size="12" /> {{ t('map.frame') }}
+          </button>
+          <button
+            class="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
+            @click="((block.tiles = null), (block.layerId = null), (changing = true))"
+          >
+            <RefreshCw :size="12" /> {{ t('map.changeLayer') }}
           </button>
         </div>
-        <button
-          v-if="!flash"
-          class="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
-          :title="t('map.frameHint')"
-          @click="frame"
-        >
-          <Crop :size="12" /> {{ t('map.frame') }}
-        </button>
-        <button
-          class="flex items-center gap-1 rounded px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
-          @click="((block.tiles = null), (block.layerId = null), (changing = true))"
-        >
-          <RefreshCw :size="12" /> {{ t('map.changeLayer') }}
-        </button>
+        <StylePicker v-if="styles.length > 1" :styles="styles" :value="styleOf(block.tiles)" @select="setStyle" />
       </div>
     </Teleport>
   </div>

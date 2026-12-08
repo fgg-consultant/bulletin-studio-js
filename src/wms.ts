@@ -1,5 +1,5 @@
-/** Les couches WMS du catalogue geomanager : leurs dates et leur légende, lues dans les
- *  capabilities du service.
+/** Les couches WMS du catalogue geomanager : leurs dates et leurs styles (chacun sa
+ *  légende), lus dans les capabilities du service.
  *
  *  geomanager ne les donne pas : il sert pour chaque couche un gabarit GetMap
  *  (`{bbox-epsg-3857}`, que maplibre remplit, et `{time}`), le nom de la couche et l'url
@@ -7,6 +7,8 @@
  *  services du Data Helper (eStation, ECMWF, EUMETSAT, EFAS, GloFAS) répondent tous
  *  avec les en-têtes CORS. Un document de capabilities pèse quelques centaines de ko et
  *  sert à toutes les couches du service : une requête par service et par session. */
+
+import { readStyles, type WmsStyle } from './wmsStyles'
 
 /** les dates proposées à l'auteur : les plus récentes */
 const MAX_TIMES = 60
@@ -17,7 +19,8 @@ export interface WmsLayerInfo {
   /** la date que le service sert par défaut si elle est parmi elles, sinon la plus
    *  récente qui ne soit pas dans le futur */
   current: string | null
-  legendUrl: string | null
+  /** le premier est celui que le service sert par défaut (wmsStyles.ts) */
+  styles: WmsStyle[]
 }
 
 const cache = new Map<string, Promise<Document>>()
@@ -60,15 +63,10 @@ export async function layerInfo(capabilitiesUrl: string, name: string): Promise<
   }
   const times = dim ? parseTimes(dim.textContent!) : []
 
-  const legend = children(layer, 'Style')
-    .flatMap((s) => children(s, 'LegendURL'))
-    .flatMap((l) => children(l, 'OnlineResource'))[0]
-
   return {
     times,
     current: pickCurrent(times, dim?.getAttribute('default') ?? null),
-    legendUrl:
-      legend?.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? legend?.getAttribute('xlink:href') ?? null,
+    styles: readStyles(layer, name, capabilitiesUrl),
   }
 }
 

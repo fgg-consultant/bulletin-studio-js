@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** Les réglages d'une animation, sous le carré du flash : quelles dates (la dernière
- *  image, combien d'images), à quelle vitesse, sur quel fond ; et la lecture. Les dates
- *  de l'animation sont listées : un clic arrête la lecture sur la sienne. */
+ *  image, combien d'images), à quelle vitesse, sur quel fond, dans quel style ; et la
+ *  lecture. Les dates de l'animation sont listées : un clic arrête la lecture sur la
+ *  sienne. */
 import { computed } from 'vue'
 import { Layers, Pause, Play, RefreshCw } from 'lucide-vue-next'
 import { clampFrames, MAX_FRAMES, MIN_FRAMES, SPEEDS, stepsEndingAt } from '../animation/steps'
@@ -9,6 +10,8 @@ import { basemapOf, BASEMAPS } from '../basemaps'
 import { locale, t } from '../i18n'
 import type { AnimationBlock } from '../types'
 import { stepLabels, timeLabel } from '../wms'
+import { styleOf, withStyle, type WmsStyle } from '../wmsStyles'
+import StylePicker from './StylePicker.vue'
 
 const props = defineProps<{
   block: AnimationBlock
@@ -16,6 +19,8 @@ const props = defineProps<{
   available: string[]
   /** sa date par défaut : la fin des « plus récentes » */
   current: string | null
+  /** ceux de la couche, lus avec ses dates */
+  styles: WmsStyle[]
   reading: boolean
   /** l'image à l'écran */
   frame: number
@@ -61,6 +66,11 @@ const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 const speedLabel = (ms: number) => t('animation.perImage', { seconds: seconds.format(ms / 1000) })
 
 const labels = computed(() => stepLabels(props.block.times, locale))
+
+/** un autre style : toutes les images se rechargent dans celui-ci */
+function setStyle(name: string) {
+  if (props.block.tiles) props.block.tiles = withStyle(props.block.tiles, name)
+}
 
 const basemap = computed({
   get: () => basemapOf(props.block.basemap).id,
@@ -136,5 +146,7 @@ const select =
         </button>
       </li>
     </ol>
+
+    <StylePicker v-if="styles.length > 1" :styles="styles" :value="styleOf(block.tiles ?? '')" @select="setStyle" />
   </div>
 </template>

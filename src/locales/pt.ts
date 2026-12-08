@@ -397,6 +397,8 @@ const pt: Catalog = {
     allCategories: 'Todas as categorias',
     changeLayer: 'Mudar de camada',
     basemap: 'Mapa de base',
+    style: 'Estilo',
+    styleDefault: 'padrão',
     loading: 'A carregar…',
     date: 'Data do mapa',
     noGeomanager: 'O Geomanager não está disponível neste site.',
