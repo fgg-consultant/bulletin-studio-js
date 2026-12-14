@@ -511,6 +511,10 @@ select.bs-input {
   font-size: 30px;
   line-height: 1.1;
 }
+/* la première ligne masquée : le titre ouvre le bandeau */
+.bs-flash .bs-header-title:first-child {
+  margin-top: 0;
+}
 .bs-flash .bs-header-sub {
   margin-top: 6px;
   font-size: 14px;

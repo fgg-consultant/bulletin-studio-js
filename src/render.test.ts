@@ -22,6 +22,16 @@ describe('header', () => {
     expect(html).toContain('<img class="bs-header-image" src="/media/images/field.width-1600.png" alt="">')
   })
 
+  it('opens on its first line, unless the author hid it: its text stays in the document', () => {
+    const shown = renderHtml([header({ eyebrow: 'Agrometeorology' })])
+    expect(shown).toContain('<span class="bs-eyebrow">Agrometeorology</span><h1 class="bs-header-title">')
+    const hidden = header({ eyebrow: 'Agrometeorology', hideEyebrow: true })
+    expect(renderHtml([hidden])).not.toContain('bs-eyebrow')
+    expect(renderHtml([hidden])).toContain('<h1 class="bs-header-title">Dekadal bulletin</h1>')
+    expect(hidden.eyebrow).toBe('Agrometeorology')
+    expect(renderHtml([header({ eyebrow: 'Agrometeorology', hideEyebrow: false })])).toContain('bs-eyebrow')
+  })
+
   it('reads a document made before photos', () => {
     const { image: _, ...old } = header()
     expect(renderHtml([old as HeaderBlock])).not.toContain('<img')

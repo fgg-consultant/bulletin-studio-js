@@ -61,6 +61,9 @@ export interface HeaderBlock {
   id: string
   type: 'header'
   eyebrow: string
+  /** la première ligne masquée, son texte gardé pour le jour où on la remet ; absent :
+   *  affichée, comme dans les documents d'avant */
+  hideEyebrow?: boolean
   title: string
   subtitle: string
   badges: HeaderBadge[]

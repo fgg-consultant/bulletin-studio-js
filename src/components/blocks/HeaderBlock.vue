@@ -52,7 +52,9 @@ function insert(field: Field) {
     @focusout="track"
   >
     <img v-if="block.image" :src="block.image.src" alt="" class="bs-header-image" />
-    <div class="flex items-center gap-3">
+    <!-- la première ligne se masque comme un badge se retire, mais garde son texte :
+         « + Première ligne » la remet telle qu'elle était -->
+    <div v-if="!block.hideEyebrow" class="flex items-center gap-3">
       <span class="h-px w-8 shrink-0" :class="dark ? 'bg-white/60' : 'bg-slate-500'" />
       <FieldText
         v-model="block.eyebrow"
@@ -60,13 +62,31 @@ function insert(field: Field) {
         class="text-xs font-semibold tracking-[0.15em] uppercase outline-none"
         :class="dark ? 'text-white/75' : 'text-slate-600'"
       />
+      <button
+        v-if="selected"
+        class="-ml-1 rounded-full p-0.5 opacity-60 hover:opacity-100"
+        :title="t('header.hideEyebrow')"
+        :aria-label="t('header.hideEyebrow')"
+        @click.stop="block.hideEyebrow = true"
+      >
+        <X :size="12" />
+      </button>
     </div>
+    <button
+      v-else-if="selected"
+      class="flex items-center gap-1 rounded-full border border-dashed px-3 py-1 text-xs font-medium opacity-70 hover:opacity-100"
+      :class="dark ? 'border-white/40' : 'border-slate-400'"
+      @click.stop="block.hideEyebrow = false"
+    >
+      <Plus :size="11" /> {{ t('header.showEyebrow') }}
+    </button>
 
     <FieldText
       v-model="block.title"
       tag="h1"
       :placeholder="t('header.title')"
-      class="bs-header-title mt-4 text-4xl leading-tight font-extrabold tracking-tight text-inherit outline-none"
+      class="bs-header-title text-4xl leading-tight font-extrabold tracking-tight text-inherit outline-none"
+      :class="block.hideEyebrow && !selected ? 'mt-0' : 'mt-4'"
     />
 
     <FieldText

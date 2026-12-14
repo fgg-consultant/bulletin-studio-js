@@ -360,6 +360,8 @@ const fr: Catalog = {
     title: 'N°1 — Titre du bulletin',
     subtitle: 'Résumé du bulletin en une ou deux phrases.',
     removeBadge: 'Retirer le badge',
+    hideEyebrow: 'Masquer la première ligne',
+    showEyebrow: 'Première ligne',
     badge: 'Badge',
     background: 'Fond',
     customColor: 'Couleur de fond personnalisée',

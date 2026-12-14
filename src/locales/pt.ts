@@ -360,6 +360,8 @@ const pt: Catalog = {
     title: 'N.º 1 — Título do boletim',
     subtitle: 'Resumo do boletim em uma ou duas frases.',
     removeBadge: 'Remover a etiqueta',
+    hideEyebrow: 'Ocultar a primeira linha',
+    showEyebrow: 'Primeira linha',
     badge: 'Etiqueta',
     background: 'Fundo',
     customColor: 'Cor de fundo personalizada',

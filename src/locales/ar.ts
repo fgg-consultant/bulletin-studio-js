@@ -360,6 +360,8 @@ const ar: Catalog = {
     title: 'رقم 1 — عنوان النشرة',
     subtitle: 'ملخص النشرة في جملة أو جملتين.',
     removeBadge: 'إزالة الشارة',
+    hideEyebrow: 'إخفاء السطر الأول',
+    showEyebrow: 'السطر الأول',
     badge: 'شارة',
     background: 'الخلفية',
     customColor: 'لون خلفية مخصص',

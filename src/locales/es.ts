@@ -361,6 +361,8 @@ const es: Catalog = {
     title: 'N.º 1 — Título del boletín',
     subtitle: 'Resumen del boletín en una o dos frases.',
     removeBadge: 'Quitar la etiqueta',
+    hideEyebrow: 'Ocultar la primera línea',
+    showEyebrow: 'Primera línea',
     badge: 'Etiqueta',
     background: 'Fondo',
     customColor: 'Color de fondo personalizado',

@@ -64,7 +64,7 @@ function block(b: Block, ctx: RenderContext): string {
         `<div class="bs-header ${headerDark(b.bg, !!b.image) ? 'bs-header-dark' : 'bs-header-light'}${b.image ? ' bs-header-photo' : ''}${b.bg === TRANSPARENT ? ' bs-header-bare' : ''}" style="background-color:${esc(b.bg)}">`,
         // décorative : le titre dit ce qu'il y a à dire
         b.image ? `<img class="bs-header-image" src="${esc(b.image.src)}" alt="">` : '',
-        b.eyebrow.trim() ? `<span class="bs-eyebrow">${esc(fill(b.eyebrow, ctx))}</span>` : '',
+        !b.hideEyebrow && b.eyebrow.trim() ? `<span class="bs-eyebrow">${esc(fill(b.eyebrow, ctx))}</span>` : '',
         b.title.trim() ? `<h1 class="bs-header-title">${esc(fill(b.title, ctx))}</h1>` : '',
         b.subtitle.trim() ? `<p class="bs-header-sub">${esc(fill(b.subtitle, ctx))}</p>` : '',
         badges ? `<div class="bs-badges">${badges}</div>` : '',

@@ -369,6 +369,9 @@ const en = {
     title: 'No.1 — Bulletin title',
     subtitle: 'The bulletin summary in one or two sentences.',
     removeBadge: 'Remove badge',
+    /** la première ligne de l'en-tête (« Bulletin »), qu'on masque ou remet */
+    hideEyebrow: 'Hide the first line',
+    showEyebrow: 'First line',
     badge: 'Badge',
     background: 'Background',
     customColor: 'Custom background colour',

@@ -119,12 +119,16 @@
   opacity: 0.8;
 }
 .bs-doc .bs-header-title {
-  margin: 0.75rem 0 0;
+  margin: 0;
   font-size: 2.25rem;
   line-height: 1.15;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: inherit;
+}
+/* sous la première ligne seulement : sans elle, le titre ouvre l'en-tête */
+.bs-doc .bs-eyebrow + .bs-header-title {
+  margin-top: 0.75rem;
 }
 .bs-doc .bs-header-sub {
   margin: 1rem 0 0;
