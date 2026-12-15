@@ -2,9 +2,9 @@
 /** La prévision du document, dans l'onglet Réglages : l'heure de forecastmanager que le
  *  modèle choisit et le nom qu'il lui donne (« Après-midi » : 14:00 n'est qu'une
  *  source) ; dans un numéro, pour chaque jour que ses blocs montrent, les villes et
- *  leur condition, que le prévisionniste corrige. La grille des villes suit aussitôt,
- *  la carte quand il a fini (« Mettre à jour la carte », et de toute façon avant de
- *  publier). */
+ *  leur condition, que le prévisionniste corrige en la choisissant sur son icône
+ *  (ConditionPicker). La grille des villes suit aussitôt, la carte quand il a fini
+ *  (« Mettre à jour la carte », et de toute façon avant de publier). */
 import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, RotateCcw } from 'lucide-vue-next'
 import { restore, setCondition, usedOffsets } from '../forecast'
@@ -12,6 +12,7 @@ import { forecast, loadForecast, setPeriod, targetDay } from '../forecastState'
 import { formatDay, t } from '../i18n'
 import { doc } from '../store'
 import type { CityForecastRow } from '../types'
+import ConditionPicker from './ConditionPicker.vue'
 import ForecastNotices from './ForecastNotices.vue'
 
 const periods = computed(() => forecast.options?.periods ?? [])
@@ -32,10 +33,6 @@ function changePeriod(value: string) {
   }
   setPeriod(value || null)
 }
-
-/** une condition du site n'en a plus le libellé (renommée, supprimée) : on la garde
- *  dans la liste, sinon le choix afficherait la première */
-const known = computed(() => new Set(conditions.value.map((c) => c.label)))
 
 function pick(row: CityForecastRow, label: string) {
   setCondition(row, conditions.value.find((c) => c.label === label) ?? null)
@@ -96,18 +93,13 @@ onMounted(loadForecast)
               :class="row.office && 'bg-amber-50'"
             >
               <span class="w-[5.5rem] shrink-0 truncate text-xs text-slate-700" :title="row.name">{{ row.name }}</span>
-              <img v-if="row.icon" :src="row.icon" alt="" class="size-5 shrink-0" />
-              <span v-else class="size-5 shrink-0" />
-              <select
+              <ConditionPicker
                 :value="row.condition"
-                :aria-label="t('forecastSettings.condition', { city: row.name })"
-                class="h-7 min-h-0 min-w-0 flex-1 rounded border border-slate-200 py-0 ps-1.5 pe-5 text-xs focus:outline-1 focus:outline-sky-600"
-                @change="pick(row, ($event.target as HTMLSelectElement).value)"
-              >
-                <option value="">{{ t('forecastSettings.noCondition') }}</option>
-                <option v-if="row.condition && !known.has(row.condition)" :value="row.condition">{{ row.condition }}</option>
-                <option v-for="c in conditions" :key="c.label" :value="c.label">{{ c.label }}</option>
-              </select>
+                :icon="row.icon"
+                :conditions="conditions"
+                :label="t('forecastSettings.condition', { city: row.name })"
+                @pick="pick(row, $event)"
+              />
               <button
                 class="grid size-5 shrink-0 place-items-center rounded text-slate-500 hover:bg-amber-100 hover:text-slate-800 disabled:invisible"
                 :disabled="!row.office"
