@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { footerColor, HEADER_BG, headerDark, isDark } from './colors'
+import { footerColor, footerInk, HEADER_BG, headerDark, headerInk, isDark } from './colors'
 import { renderHtml } from './render'
 import type { HeaderBlock } from './types'
 
@@ -11,14 +11,14 @@ const header = (over: Partial<HeaderBlock> = {}): HeaderBlock => ({
 describe('header', () => {
   it('is its colour alone without a photo', () => {
     const html = renderHtml([header()])
-    expect(html).toContain('style="background-color:#175243"')
+    expect(html).toContain(`style="background-color:#175243;color:#ffffff;--bs-sub:${headerInk('#175243').sub}"`)
     expect(html).not.toContain('<img')
     expect(html).not.toContain('bs-header-photo')
   })
 
   it('lies on its photo, under its colour, the photo saying nothing the title does not', () => {
     const html = renderHtml([header({ image: { id: 7, src: '/media/images/field.width-1600.png' } })])
-    expect(html).toMatch(/^<div class="bs-header bs-header-dark bs-header-photo" style="background-color:#175243">/)
+    expect(html).toMatch(/^<div class="bs-header bs-header-ink bs-header-dark bs-header-photo" style="background-color:#175243;/)
     expect(html).toContain('<img class="bs-header-image" src="/media/images/field.width-1600.png" alt="">')
   })
 
@@ -37,10 +37,22 @@ describe('header', () => {
     expect(renderHtml([old as HeaderBlock])).not.toContain('<img')
   })
 
-  it('without colour, writes dark on the page, white on its photo with no veil', () => {
-    expect(renderHtml([header({ bg: 'transparent' })])).toMatch(/^<div class="bs-header bs-header-light bs-header-bare"/)
+  it('writes its text in the colours that go with its own', () => {
+    expect(renderHtml([header({ bg: '#e6f1fb' })])).toMatch(
+      /^<div class="bs-header bs-header-ink bs-header-light" style="background-color:#e6f1fb;color:#0c447c;--bs-sub:#3d5f80">/,
+    )
+    // the Seychelles blue is light, but its text white
+    expect(renderHtml([header({ bg: '#3fb1f7' })])).toContain('bs-header-dark" style="background-color:#3fb1f7;color:#ffffff;--bs-sub:#ffffff"')
+  })
+
+  it('without colour, writes ocean blue on the page, white on its photo with no veil', () => {
+    expect(renderHtml([header({ bg: 'transparent' })])).toMatch(
+      /^<div class="bs-header bs-header-ink bs-header-light bs-header-bare" style="background-color:transparent;color:#0c447c;--bs-sub:#3d5f80">/,
+    )
     const photo = renderHtml([header({ bg: 'transparent', image: { id: 7, src: '/media/images/sky.png' } })])
-    expect(photo).toMatch(/^<div class="bs-header bs-header-dark bs-header-photo bs-header-bare" style="background-color:transparent">/)
+    expect(photo).toMatch(
+      /^<div class="bs-header bs-header-ink bs-header-dark bs-header-photo bs-header-bare" style="background-color:transparent;color:#ffffff;--bs-sub:#ffffff">/,
+    )
   })
 })
 
@@ -52,11 +64,18 @@ describe('header colours', () => {
     expect(headerDark('transparent', false)).toBe(false)
     expect(headerDark('transparent', true)).toBe(true)
     expect(headerDark('#f1f5f9', true)).toBe(false)
+    expect(headerDark('#3fb1f7', false)).toBe(true) // light, but paired with white
   })
 
   it('gives the PDF footer the header’s colour, a light grey under a header without one', () => {
     expect(footerColor('#7f1d1d')).toBe('#7f1d1d')
     expect(footerColor(undefined)).toBe(HEADER_BG)
     expect(footerColor('transparent')).toBe('#f1f5f9')
+  })
+
+  it('writes the PDF footer in the header title’s colour', () => {
+    expect(footerInk('#e6f4ec')).toBe('#1a5a3f') // mint: its green ink
+    expect(footerInk('#7f1d1d')).toBe('#ffffff')
+    expect(footerInk('transparent')).toBe('#0f172a') // the light grey
   })
 })

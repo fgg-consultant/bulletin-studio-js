@@ -151,6 +151,23 @@
   font-weight: 500;
   opacity: 0.85;
 }
+/* un en-tête dont le studio écrit les couleurs (colors.ts headerInk) : le titre, la
+   première ligne et les badges de l'une, le résumé de l'autre (--bs-sub), sans les
+   adoucir. Ceux publiés avant gardent l'opacité qui en tenait lieu. */
+.bs-doc .bs-header-ink .bs-eyebrow,
+.bs-doc .bs-header-ink .bs-badge {
+  opacity: 1;
+}
+.bs-doc .bs-header-ink .bs-header-sub {
+  color: var(--bs-sub, inherit);
+  opacity: 1;
+}
+.bs-doc .bs-header-ink.bs-header-dark .bs-badge {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.bs-doc .bs-header-ink.bs-header-light .bs-badge {
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
+}
 
 .bs-doc .bs-text {
   margin: 0.5rem 0;

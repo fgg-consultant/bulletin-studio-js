@@ -59,8 +59,10 @@ tirent est calculé dans `catalog.ts`, pur.
 
 Les **réglages** (`settings.ts`, `SettingsPage.vue`) valent pour tous les bulletins et
 flashs du site, là où l'identité d'un flash est celle de son modèle : d'abord les valeurs
-par défaut, que prend un bloc qu'on ajoute (le fond des cartes et des animations ; les
-blocs déjà posés gardent le leur), puis une section par sorte de bloc (les couleurs des
+par défaut, que prend un bloc qu'on ajoute (le fond des cartes et des animations ; la
+couleur principale, le fond de l'en-tête dans les mises en page de départ d'un bulletin et
+dans un en-tête qu'on ajoute ; les blocs déjà posés gardent le leur), puis une section par
+sorte de bloc (les couleurs des
 températures maximales et minimales des prévisions par ville), que le rendu suit. Ces
 couleurs sont écrites dans le html (`--bs-tmax`, `--bs-tmin` sur `.bs-cities`) : une page
 publiée garde celles de sa publication jusqu'à la suivante. Le serveur les garde telles
@@ -68,6 +70,22 @@ que le studio les envoie (`api/settings/`) ; `settingsOf` complète et vérifie 
 un réglage ajouté plus tard ne demande rien au serveur. On les modifie sur une copie,
 qu'« Enregistrer » envoie ; sans le droit de les changer (superutilisateur, ou un groupe
 qui l'a reçu dans Wagtail), on les lit seulement.
+
+La couleur principale se choisit en pastilles, comme dans l'en-tête : la palette proposée
+après l'étude des 30 sites ClimWeb joignables (décembre 2026, `PALETTE` dans `colors.ts`),
+treize couleurs en trois familles (bleus, sarcelles et verts, chauds et neutres ; chacune
+une foncée puis une claire), sans fond, et une couleur personnalisée. Chacune vient avec
+son texte, comme la proposition les associe (`ink` et `sub`, `headerInk`) : du blanc et un
+pâle de sa teinte sur une foncée, une encre foncée de sa teinte sur une claire, le bleu
+océan sur la page sans fond ; le bleu des Seychelles garde le blanc demandé (2,4:1). Le
+titre, la première ligne et les badges prennent l'une, le résumé l'autre ; une couleur
+hors de la palette suit la règle (blanc et un pâle d'elle sur une foncée, ardoise sur une
+claire). L'éditeur, les pastilles (« Aa ») et l'aperçu des réglages, la page publiée
+(`color` et `--bs-sub` en ligne, sous `bs-header-ink`) et le pied du PDF la suivent ; un
+avertissement quand le résumé s'y lit mal (`headerContrast`, sous 4,5:1). Par défaut, l'ancien vert de l'en-tête (`HEADER_BG`) : un site qui n'a rien
+choisi ne voit rien changer. L'en-tête d'un flash ne prend jamais « sans fond »
+(`headerBg`), et ses mises en page de départ gardent leurs couleurs. Les pastilles de
+l'en-tête lui-même n'ont pas changé.
 
 ## Langues
 
@@ -101,7 +119,7 @@ Block = header { eyebrow, title, subtitle, badges[], bg, image: { id, src } | nu
   l'image de son produit, que le serveur propose à l'ouverture (`backgrounds`) quand
   elles sont assez grandes. Pas dans un flash, dont le fond est déjà une carte ou une
   image. Sa couleur peut aussi être « transparent » (un bulletin seulement) : le texte
-  sur la page, ou en blanc ourlé d'ombre sur la photo, sans voile ; le pied du PDF passe
+  en bleu océan sur la page, ou en blanc ourlé d'ombre sur la photo, sans voile ; le pied du PDF passe
   alors au gris clair.
 - Enregistrement dans climweb (`src/store.ts` → `src/api.ts`), en brouillon Wagtail ;
   publier est une action explicite.

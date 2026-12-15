@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted } from 'vue'
 import draggable from 'vuedraggable'
 import { LayoutTemplate } from 'lucide-vue-next'
 import { letterhead } from '../api'
-import { footerColor, isDark } from '../colors'
+import { footerColor, footerInk } from '../colors'
 import { t } from '../i18n'
 import { shortUrl } from '../links'
 import { finishPrint, placePdfFooter, resetPdfFooter } from '../print'
@@ -14,7 +14,8 @@ const widths = { desktop: 'max-w-[980px]', pdf: 'max-w-[770px]', mobile: 'max-w-
 /** le site météo : celui de l'admin qui imprime, comme au pied d'un flash */
 const site = { url: `${location.origin}/`, label: shortUrl(location.origin) }
 /** le pied du PDF prend la couleur de l'en-tête du bulletin, et sa règle d'écriture */
-const footerBg = computed(() => footerColor(doc.blocks.find((b) => b.type === 'header')?.bg))
+const headerBg = computed(() => doc.blocks.find((b) => b.type === 'header')?.bg)
+const footerBg = computed(() => footerColor(headerBg.value))
 
 // au bas de la dernière page, le temps d'une impression (print.ts)
 const afterPrint = () => {
@@ -59,8 +60,7 @@ onBeforeUnmount(() => {
         <div class="bs-pdf-footer-spacer" aria-hidden="true" />
         <footer
           class="bs-pdf-footer"
-          :class="{ 'bs-pdf-footer-dark': isDark(footerBg) }"
-          :style="{ backgroundColor: footerBg, '--footer-bg': footerBg }"
+          :style="{ backgroundColor: footerBg, color: footerInk(headerBg), '--footer-bg': footerBg }"
         >
           <p v-if="letterhead.text" class="bs-pdf-footer-org">{{ letterhead.text }}</p>
           <div class="bs-pdf-footer-contact">

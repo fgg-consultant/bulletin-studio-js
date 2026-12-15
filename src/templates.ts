@@ -13,7 +13,7 @@ import { hasForecast } from './api'
 import { AS_FIELDS, defaultBadges } from './fields'
 import { t } from './i18n'
 import { nodes, theme } from './lexical'
-import { settings } from './settings'
+import { headerBg, settings } from './settings'
 import { uid } from './store'
 import type { Block, Cadence, HeaderBlock, Kind, TextBlock } from './types'
 
@@ -56,7 +56,7 @@ const header = (title = '', badges = true): HeaderBlock => ({
   title,
   subtitle: '',
   badges: badges ? defaultBadges(uid) : [],
-  bg: '#175243',
+  bg: headerBg('bulletin'),
   image: null,
 })
 const cols = (ratios: number[], fill: (() => Block)[][]): Block => ({
@@ -87,7 +87,8 @@ const map = (suggest?: 'satellite'): Block => ({
   time: null, legend: null, bounds: null, height: 'md', basemap: settings.defaults.basemap, ...(suggest && { suggest }),
 })
 /** le bandeau d'un flash : ce qu'il annonce, et le jour, sur l'image même — une image
- *  transférée de groupe en groupe perd tout le reste */
+ *  transférée de groupe en groupe perd tout le reste. Sa couleur est celle de son
+ *  départ, foncée sur son image, pas la couleur principale des réglages */
 const flashHeader = (title: string, bg: string): HeaderBlock => ({
   ...header(title, false),
   eyebrow: t('flash.eyebrow', AS_FIELDS),

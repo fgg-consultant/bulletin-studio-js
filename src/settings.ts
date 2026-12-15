@@ -14,12 +14,17 @@
 import { reactive } from 'vue'
 import * as api from './api'
 import { BASEMAPS, DEFAULT_BASEMAP } from './basemaps'
+import { HEADER_BG, TRANSPARENT } from './colors'
+import type { Kind } from './types'
 
 export interface StudioSettings {
   /** ce que prend un bloc qu'on ajoute */
   defaults: {
     /** le fond des cartes et des animations */
     basemap: string
+    /** la couleur principale, #rrggbb ou TRANSPARENT (sans fond) : celle des en-têtes,
+     *  dans les mises en page de départ d'un bulletin et dans un en-tête qu'on ajoute */
+    primaryColor: string
   }
   /** la grille des prévisions par ville */
   cities: {
@@ -32,7 +37,7 @@ export interface StudioSettings {
 
 /** ce que montrait le studio avant ses réglages */
 export const DEFAULT_SETTINGS: StudioSettings = {
-  defaults: { basemap: DEFAULT_BASEMAP },
+  defaults: { basemap: DEFAULT_BASEMAP, primaryColor: HEADER_BG },
   cities: { max: '#dc2626', min: '#1d4ed8' },
 }
 
@@ -47,8 +52,12 @@ export function settingsOf(stored: unknown): StudioSettings {
   const defaults = record(record(stored).defaults)
   const cities = record(record(stored).cities)
   const basemap = BASEMAPS.find((b) => b.id === defaults.basemap)?.id ?? DEFAULT_SETTINGS.defaults.basemap
+  const primaryColor =
+    defaults.primaryColor === TRANSPARENT
+      ? TRANSPARENT
+      : color(defaults.primaryColor, DEFAULT_SETTINGS.defaults.primaryColor)
   return {
-    defaults: { basemap },
+    defaults: { basemap, primaryColor },
     cities: {
       max: color(cities.max, DEFAULT_SETTINGS.cities.max),
       min: color(cities.min, DEFAULT_SETTINGS.cities.min),
@@ -58,6 +67,11 @@ export function settingsOf(stored: unknown): StudioSettings {
 
 /** les réglages du site, lus à l'ouverture du studio et suivis par ses blocs */
 export const settings = reactive<StudioSettings>(settingsOf(api.storedSettings))
+
+/** Le fond d'un en-tête qu'on ajoute : la couleur principale, sauf « sans fond » dans un
+ *  flash, dont le bandeau se pose sur une carte ou une image et y a besoin d'un fond. */
+export const headerBg = (kind: Kind) =>
+  kind === 'flash' && settings.defaults.primaryColor === TRANSPARENT ? HEADER_BG : settings.defaults.primaryColor
 
 /** Enregistre de nouveaux réglages : les blocs les suivent dès la réponse du serveur. */
 export async function saveSettings(next: StudioSettings): Promise<void> {

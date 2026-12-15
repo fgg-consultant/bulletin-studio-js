@@ -7,7 +7,7 @@
 import { $generateHtmlFromNodes } from '@lexical/html'
 import { $getRoot, createEditor } from 'lexical'
 import { citiesHtml } from './cities'
-import { headerDark, TRANSPARENT } from './colors'
+import { headerDark, headerInk, TRANSPARENT } from './colors'
 import { fillFields, type IssueDates } from './fields'
 import { forecastLabel } from './forecast'
 import { formatDay, t } from './i18n'
@@ -59,9 +59,11 @@ function block(b: Block, ctx: RenderContext): string {
         .filter((x) => x.text.trim())
         .map((x) => `<span class="bs-badge">${esc(fill(x.text, ctx))}</span>`)
         .join('')
+      // son texte suit son fond, comme dans HeaderBlock.vue (colors.ts) ; bs-header-ink
+      // dit à content.css que ses couleurs sont écrites, pas celles des pages d'avant
+      const ink = headerInk(b.bg, !!b.image)
       return [
-        // la règle de HeaderBlock.vue (colors.ts)
-        `<div class="bs-header ${headerDark(b.bg, !!b.image) ? 'bs-header-dark' : 'bs-header-light'}${b.image ? ' bs-header-photo' : ''}${b.bg === TRANSPARENT ? ' bs-header-bare' : ''}" style="background-color:${esc(b.bg)}">`,
+        `<div class="bs-header bs-header-ink ${headerDark(b.bg, !!b.image) ? 'bs-header-dark' : 'bs-header-light'}${b.image ? ' bs-header-photo' : ''}${b.bg === TRANSPARENT ? ' bs-header-bare' : ''}" style="background-color:${esc(b.bg)};color:${ink.title};--bs-sub:${ink.sub}">`,
         // décorative : le titre dit ce qu'il y a à dire
         b.image ? `<img class="bs-header-image" src="${esc(b.image.src)}" alt="">` : '',
         !b.hideEyebrow && b.eyebrow.trim() ? `<span class="bs-eyebrow">${esc(fill(b.eyebrow, ctx))}</span>` : '',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Ban, CalendarPlus, Plus, X } from 'lucide-vue-next'
-import { headerDark, TRANSPARENT } from '../../colors'
+import { headerDark, headerInk, TRANSPARENT } from '../../colors'
 import { FIELDS, fieldLabel, type Field } from '../../fields'
 import { t } from '../../i18n'
 import { doc, uid } from '../../store'
@@ -19,6 +19,9 @@ const swatches = ['#175243', '#0c4a6e', '#1e293b', '#7f1d1d', '#b45309', '#f1f5f
  *  son image, il lui faut un fond pour se lire */
 const bare = computed(() => doc.kind === 'bulletin')
 
+/** son texte suit son fond (colors.ts) : le titre, la première ligne et les badges d'une
+ *  couleur, le résumé d'une autre, plus douce */
+const ink = computed(() => headerInk(props.block.bg, !!props.block.image))
 const dark = computed(() => headerDark(props.block.bg, !!props.block.image))
 
 /** La photo du service ou du produit, sous la couleur, qui devient un voile : celles
@@ -42,12 +45,8 @@ function insert(field: Field) {
 <template>
   <div
     class="bs-header rounded-lg px-8 py-9 transition-colors"
-    :class="[
-      dark ? 'text-white' : 'text-slate-900',
-      block.image && 'bs-header-photo',
-      block.bg === TRANSPARENT && 'bs-header-bare',
-    ]"
-    :style="{ backgroundColor: block.bg }"
+    :class="[block.image && 'bs-header-photo', block.bg === TRANSPARENT && 'bs-header-bare']"
+    :style="{ backgroundColor: block.bg, color: ink.title }"
     @focusin="track"
     @focusout="track"
   >
@@ -55,12 +54,11 @@ function insert(field: Field) {
     <!-- la première ligne se masque comme un badge se retire, mais garde son texte :
          « + Première ligne » la remet telle qu'elle était -->
     <div v-if="!block.hideEyebrow" class="flex items-center gap-3">
-      <span class="h-px w-8 shrink-0" :class="dark ? 'bg-white/60' : 'bg-slate-500'" />
+      <span class="h-px w-8 shrink-0" :class="dark ? 'bg-current/55' : 'bg-current'" />
       <FieldText
         v-model="block.eyebrow"
         :placeholder="t('header.eyebrow')"
         class="text-xs font-semibold tracking-[0.15em] uppercase outline-none"
-        :class="dark ? 'text-white/75' : 'text-slate-600'"
       />
       <button
         v-if="selected"
@@ -95,7 +93,7 @@ function insert(field: Field) {
       tag="p"
       :placeholder="t('header.subtitle')"
       class="bs-header-sub mt-4 max-w-2xl text-base leading-relaxed outline-none"
-      :class="dark ? 'text-white/85' : 'text-slate-700'"
+      :style="{ color: ink.sub }"
     />
 
     <div v-show="!compact || block.badges.length" class="bs-badges mt-6 flex flex-wrap items-center gap-2">
@@ -103,7 +101,7 @@ function insert(field: Field) {
         v-for="badge in block.badges"
         :key="badge.id"
         class="flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium"
-        :class="dark ? 'border-white/25 bg-white/10' : 'border-slate-300 bg-white/60'"
+        :class="dark ? 'border-current/45 bg-white/10' : 'border-current/25 bg-white/60'"
       >
         <FieldText v-model="badge.text" class="outline-none" />
         <button

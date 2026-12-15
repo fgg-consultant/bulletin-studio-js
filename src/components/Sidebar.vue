@@ -21,7 +21,7 @@ import { hasForecast } from '../api'
 import { defaultBadges } from '../fields'
 import { forecastBlocks } from '../forecast'
 import { t } from '../i18n'
-import { settings } from '../settings'
+import { headerBg, settings } from '../settings'
 import { doc, ui, uid } from '../store'
 import FlashSettings from './FlashSettings.vue'
 import ForecastSettings from './ForecastSettings.vue'
@@ -49,7 +49,7 @@ const content: PaletteItem[] = [
       title: '',
       subtitle: '',
       badges: defaultBadges(uid),
-      bg: '#175243',
+      bg: headerBg(doc.kind),
       image: null,
     }),
   },

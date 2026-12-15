@@ -310,9 +310,6 @@ select.bs-input {
   color: #0f172a;
   break-inside: avoid;
 }
-.bs-pdf-footer-dark {
-  color: #fff;
-}
 .bs-pdf-footer-org {
   flex: 1 1 14rem;
   max-width: 24rem;
