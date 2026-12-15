@@ -23,6 +23,7 @@ import { forecastBlocks } from '../forecast'
 import { t } from '../i18n'
 import { headerBg, settings } from '../settings'
 import { doc, ui, uid } from '../store'
+import CoverSettings from './CoverSettings.vue'
 import FlashSettings from './FlashSettings.vue'
 import ForecastSettings from './ForecastSettings.vue'
 import type { Block, BlockType } from '../types'
@@ -159,11 +160,12 @@ function add(item: PaletteItem) {
   )
 }
 
-/** Les réglages du document, dans un onglet voisin de la palette : ceux d'un flash
- *  (FlashSettings.vue), la prévision d'un document qui en montre une (ForecastSettings.vue). */
+/** Les réglages du document, dans un onglet voisin de la palette : la couverture d'un
+ *  modèle (CoverSettings.vue), ceux d'un flash (FlashSettings.vue), la prévision d'un
+ *  document qui en montre une (ForecastSettings.vue). */
 const flash = computed(() => doc.kind === 'flash')
 const withForecast = computed(() => hasForecast && forecastBlocks(doc.blocks).length > 0)
-const tabs = computed(() => flash.value || withForecast.value)
+const tabs = computed(() => doc.isTemplate || flash.value || withForecast.value)
 const tab = computed(() => (tabs.value ? ui.sidebarTab : 'content'))
 const TABS = ['content', 'settings'] as const
 </script>
@@ -188,8 +190,11 @@ const TABS = ['content', 'settings'] as const
     </div>
 
     <div v-if="tab === 'settings'" id="bs-sidebar-panel" role="tabpanel" aria-labelledby="bs-sidebar-tab-settings">
-      <FlashSettings v-if="flash" />
-      <div v-if="withForecast" class="p-4" :class="flash && 'border-t border-slate-200'">
+      <div v-if="doc.isTemplate" class="p-4">
+        <CoverSettings />
+      </div>
+      <FlashSettings v-if="flash" :class="doc.isTemplate && 'border-t border-slate-200'" />
+      <div v-if="withForecast" class="p-4" :class="(flash || doc.isTemplate) && 'border-t border-slate-200'">
         <ForecastSettings />
       </div>
     </div>

@@ -81,6 +81,11 @@ export function counts(items: BulletinMeta[]) {
   }
 }
 
+/** les modèles d'un genre, dans l'ordre de l'arbre de la page Modèles (par secteur,
+ *  puis par titre) : les points d'entrée de l'accueil, toujours à la même place */
+export const templatesOfKind = (items: BulletinMeta[], kind: Kind) =>
+  bySector(templatesOf(items).filter((b) => b.kind === kind)).flatMap((s) => s.templates)
+
 // ---- la page Bulletins : filtres et pages ----
 
 export interface Filters {

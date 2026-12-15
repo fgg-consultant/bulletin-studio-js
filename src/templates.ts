@@ -115,6 +115,8 @@ export interface Template {
   name?: string
   /** la période de ses numéros, quotidienne par défaut */
   cadence?: Cadence
+  /** sa couverture à l'accueil (covers.ts) ; la page générique par défaut */
+  cover?: string
   /** un flash : le texte du post de départ */
   caption?: string
   preview: PreviewToken[]
@@ -163,6 +165,7 @@ export const templates: Template[] = [
   // du bulletin suivent la période de chaque numéro
   {
     key: 'decadaire',
+    cover: 'dekadal',
     label: t('starters.decadal'),
     name: t('starters.decadal'),
     cadence: 'dekadal',
@@ -189,6 +192,7 @@ export const templates: Template[] = [
   // celles qu'il ne publie pas.
   {
     key: 'agromet-dekadal',
+    cover: 'agromet',
     label: t('starters.agromet'),
     name: t('starters.agromet'),
     cadence: 'dekadal',
@@ -262,6 +266,7 @@ export const templates: Template[] = [
   },
   {
     key: 'monthly',
+    cover: 'monthly',
     label: t('starters.monthly'),
     name: t('starters.monthly'),
     cadence: 'monthly',
@@ -280,6 +285,7 @@ export const templates: Template[] = [
     ? [
         {
           key: 'daily',
+          cover: 'daily',
           label: t('starters.daily'),
           name: t('starters.daily'),
           preview: [{ t: 'band' }, { t: 'img' }, { t: 'text' }, { t: 'img' }],
@@ -288,6 +294,7 @@ export const templates: Template[] = [
         // le commentaire du prévisionniste, puis la grille des villes du jour
         {
           key: 'cities',
+          cover: 'citytable',
           label: t('starters.cities'),
           name: t('starters.cities'),
           preview: [{ t: 'band' }, { t: 'text' }, { t: 'table' }],
@@ -303,6 +310,7 @@ export const templates: Template[] = [
   // flash remplace.
   {
     key: 'flash-satellite',
+    cover: 'satimg',
     kind: 'flash',
     label: t('starters.flashSatellite'),
     name: t('starters.flashSatellite'),
@@ -312,6 +320,7 @@ export const templates: Template[] = [
   },
   {
     key: 'flash-animation',
+    cover: 'rgb',
     kind: 'flash',
     label: t('starters.flashAnimation'),
     name: t('starters.flashAnimation'),
@@ -321,6 +330,7 @@ export const templates: Template[] = [
   },
   {
     key: 'flash-map',
+    cover: 'map',
     kind: 'flash',
     label: t('starters.flashMap'),
     name: t('starters.flashMap'),
@@ -330,6 +340,7 @@ export const templates: Template[] = [
   },
   {
     key: 'flash-table',
+    cover: 'citytable',
     kind: 'flash',
     label: t('starters.flashTable'),
     name: t('starters.flashTable'),
@@ -345,6 +356,7 @@ export const templates: Template[] = [
   },
   {
     key: 'flash-image',
+    cover: 'photo',
     kind: 'flash',
     label: t('starters.flashImage'),
     name: t('starters.flashImage'),
@@ -357,6 +369,7 @@ export const templates: Template[] = [
     ? [
         {
           key: 'flash-forecast',
+          cover: 'citymap',
           kind: 'flash',
           label: t('starters.flashForecast'),
           name: t('starters.flashForecast'),

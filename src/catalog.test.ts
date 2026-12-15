@@ -18,6 +18,7 @@ import {
   shortPeriod,
   sortTemplates,
   statusOf,
+  templatesOfKind,
   toPublish,
   writeFilters,
   writeTemplateView,
@@ -34,7 +35,7 @@ function meta(over: Partial<BulletinMeta> = {}): BulletinMeta {
     id: nextId++, title: 'Bulletin', kind: 'bulletin', isTemplate: false, date: '2026-11-08', validUntil: null,
     cadence: 'daily', draftAt: null, parent: 1, parentTitle: 'Forecasts', productImage: null, service: null, blockCount: 0, createdAt: 1000, updatedAt: 1000,
     live: false, hasUnpublishedChanges: false, url: null, template: null, publishedAt: null, preparedAt: null,
-    issueCount: 0, nextDraft: null, ...over,
+    issueCount: 0, nextDraft: null, cover: '', coverImage: null, ...over,
   }
 }
 
@@ -184,6 +185,12 @@ describe('templates page', () => {
     expect(sectors.map((s) => s.service?.name ?? null)).toEqual(['Agriculture', 'Climate', 'Marine', null])
     expect(titles(sectors[1].templates)).toEqual(['monthly climate', 'Seasonal outlook'])
     expect(bySector([])).toEqual([])
+  })
+
+  it('offers the templates of a kind on the home in the order of that tree', () => {
+    const issue = meta({ title: 'Swell — 8 Nov', kind: 'flash', template: of(swell) })
+    expect(titles(templatesOfKind([...all, issue], 'bulletin'))).toEqual(['Agromet dekadal', 'monthly climate', 'Seasonal outlook'])
+    expect(titles(templatesOfKind([...all, issue], 'flash'))).toEqual(['Swell', 'Heat'])
   })
 })
 

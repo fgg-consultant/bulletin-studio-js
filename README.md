@@ -34,7 +34,7 @@ Routing par hash (`router.ts`) :
 
 | adresse | page |
 |---|---|
-| `#/` | accueil : les brouillons préparés automatiquement à relire (la cloche de l'en-tête les compte), ce qui reste à publier, les deux sections en chiffres, les dernières publications |
+| `#/` | accueil : les brouillons préparés automatiquement à relire (la cloche de l'en-tête les compte), puis deux cartes — Bulletins (les chiffres, et les couvertures des modèles pour en commencer un) et Modèles (ce qu'ils sont, leurs couvertures, qui les ouvrent) —, ce qui reste à publier, les dernières publications |
 | `#/templates` | les modèles, leur rythme, leurs brouillons automatiques, leurs numéros |
 | `#/templates/<id>` | un modèle : ses réglages, son prochain brouillon, ses numéros année par année |
 | `#/templates/new` | nouveau modèle : produit climweb + point de départ (`#/new` y mène aussi) |
@@ -48,6 +48,19 @@ modèle à partir d'une mise en page de `templates.ts`. Elle prévient quand un 
 période existe déjà. « Nouveau numéro » et « Nouveau flash » d'un modèle (sa ligne, sa
 page, son éditeur) créent celui de la période en cours sans rien demander ; la fenêtre ne
 paraît que s'il existe déjà, ou pour dire une erreur.
+
+L'accueil suit la maquette « Bulletin module: template thumbnails » (déc. 2026) : on y
+commence un bulletin ou un flash d'un clic sur la **couverture** d'un modèle, qui crée son
+numéro de la période en cours : le même chemin que « Nouveau numéro ». La couverture est un
+dessin de page en miniature (`covers.ts`, `Cover.vue`) que le modèle choisit dans l'onglet
+Réglages de son éditeur (`CoverSettings.vue`) ; le serveur garde son nom (`cover`) sans le
+lire. Les départs de `templates.ts` donnent la leur au modèle qu'ils créent, les mises en
+page la page générique ; un modèle sans couverture, ou dont le dessin a été retiré, prend
+celle de sa cadence (un bulletin) ou la photo (un flash). À la place du dessin, le modèle
+peut prendre une image à lui, téléversée dans le même onglet ou choisie dans la
+bibliothèque (`ImageLibrary.vue`, le choix du bloc image aussi) : le serveur la garde
+(`coverImage`, l'image et sa vignette à la taille des dessins) ; supprimée de la
+bibliothèque, le dessin revient, resté choisi dessous.
 
 Dans l'éditeur, la première ligne dit où l'on est (Accueil › Modèles › le modèle › N° 32 ·
 11–20 nov. 2026) et la seconde ce qu'on modifie, dans la couleur de sa nature : un numéro
@@ -248,6 +261,7 @@ src/
   settings.ts               les réglages du studio : valeurs par défaut des blocs, allure de chaque sorte
   library.ts                la liste des bulletins, partagée par les pages
   catalog.ts                ce que les pages en tirent : à publier, filtres, libellés (pur)
+  covers.ts                 les couvertures des modèles, celle d'un modèle qui n'en a pas (pur)
   periods.ts                période d'un numéro selon la cadence, son rang (pur, = periods.py)
   newPublication.ts         la fenêtre « Nouvelle publication » : état, périodes proposées
   clock.ts                  l'heure du site et celle de l'auteur
@@ -278,7 +292,9 @@ src/
     EditorHeader.vue        où l'on est, enregistrement, aperçus, publier
     EditorContext.vue       ce qu'on modifie : période et état d'un numéro, réglages d'un modèle
     Sidebar.vue             palette de blocs (clic = ajout à la fin, drag = dépôt ciblé) ;
-                            pour un flash, un onglet Réglages à côté
+                            pour un modèle, un flash, une prévision, un onglet Réglages à côté
+    CoverSettings.vue       la couverture d'un modèle, dans cet onglet : un dessin, ou une image
+    ImageLibrary.vue        la bibliothèque d'images où l'on en choisit une (bloc image, couverture)
     FlashSettings.vue       les réglages d'un flash : son logo, son drapeau, où ils se posent
     Canvas.vue              la page en construction
     FlashCanvas.vue         le carré d'un flash réseaux sociaux

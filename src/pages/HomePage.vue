@@ -1,15 +1,19 @@
 <script setup lang="ts">
-/** L'accueil : ce qui attend l'office d'abord (les brouillons préparés tout seuls,
- *  puis ceux faits à la main et les modifications pas encore en ligne), les deux
- *  sections en chiffres, les dernières publications. */
+/** L'accueil, d'après la maquette « Bulletin module: template thumbnails » (déc. 2026) :
+ *  ce qui attend l'office d'abord (les brouillons préparés tout seuls), puis deux
+ *  cartes. Bulletins : les chiffres, et de quoi en commencer un — la couverture d'un
+ *  modèle, dont un clic fait le numéro de la période en cours (le chemin de « Nouveau
+ *  numéro »). Modèles : ce qu'ils sont, et leurs couvertures, qui les ouvrent. Ensuite ce qui reste à publier et les dernières publications. */
 import { computed, onMounted } from 'vue'
-import { Bell, ChevronRight } from 'lucide-vue-next'
+import { Bell, ChevronRight, FileText, Info, LayoutTemplate, Megaphone, Plus } from 'lucide-vue-next'
 import type { BulletinMeta } from '../api'
-import { counts, describe, nextAutoDraft, notifications, recent, toPublish } from '../catalog'
+import { counts, describe, nextAutoDraft, notifications, recent, templatesOfKind, toPublish } from '../catalog'
 import { siteToday } from '../fields'
-import { formatAge, formatDayAt, formatLongDay, formatWhen, t } from '../i18n'
+import { formatAge, formatDayAt, formatWhen, t } from '../i18n'
 import { library, refresh } from '../library'
+import { newIssueOf, newPublication } from '../newPublication'
 import { href } from '../router'
+import CoverItem from '../components/studio/CoverItem.vue'
 import KindTile from '../components/studio/KindTile.vue'
 import ServiceIcon from '../components/studio/ServiceIcon.vue'
 import StatusPills from '../components/studio/StatusPills.vue'
@@ -29,15 +33,30 @@ const n = computed(() => counts(library.items))
 const nextDraft = computed(() => nextAutoDraft(library.items))
 const lastPublished = computed(() => latest.value[0]?.b ?? null)
 
+const bulletinTemplates = computed(() => templatesOfKind(library.items, 'bulletin'))
+const flashTemplates = computed(() => templatesOfKind(library.items, 'flash'))
+
+/** une phrase dont un mot mène ailleurs : ses deux moitiés, autour de `{link}` */
+function around(key: string): [string, string] {
+  const [before, after = ''] = t(key, { link: '\u0000' }).split('\u0000')
+  return [before, after]
+}
+const startHint = around('home.startHint')
+const templatesHint = around('home.templatesHint')
+
+/** l'autre carte de la page, sous les yeux, et le focus sur son titre */
+function show(id: string) {
+  const el = document.getElementById(id)
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  el?.querySelector<HTMLElement>('h2 a')?.focus({ preventScroll: true })
+}
+
 const editor = (id: number) => href({ name: 'editor', id })
 </script>
 
 <template>
   <StudioLayout section="home">
-    <div>
-      <h1 class="m-0 text-2xl font-bold text-slate-900">{{ t('home.title') }}</h1>
-      <p class="mt-1 text-slate-500 first-letter:uppercase">{{ formatLongDay(today) }}</p>
-    </div>
+    <h1 class="sr-only">{{ t('home.title') }}</h1>
 
     <!-- les brouillons préparés automatiquement : l'office les relit, puis publie -->
     <section
@@ -81,61 +100,196 @@ const editor = (id: number) => href({ name: 'editor', id })
       </ul>
     </section>
 
-    <div class="flex flex-wrap gap-4">
-      <a :href="href({ name: 'templates' })" class="bs-card bs-focus flex flex-[1_1_320px] flex-col gap-3.5 px-6 py-5 text-slate-800 hover:border-slate-300">
-        <span class="flex items-center gap-2.5">
-          <KindTile kind="bulletin" template size="md" />
-          <span class="text-base font-semibold text-slate-900">{{ t('nav.templates') }}</span>
-          <ChevronRight :size="18" class="ms-auto text-slate-500 rtl:rotate-180" aria-hidden="true" />
-        </span>
-        <span class="flex items-baseline gap-2">
-          <span class="text-4xl leading-none font-bold text-slate-900">{{ n.templates.total }}</span>
-          <span class="text-slate-500">{{ t('home.templatesWord', { count: n.templates.total }) }}</span>
-        </span>
-        <span class="flex flex-wrap gap-2">
-          <span class="bs-pill bg-sky-100 text-[13px]! text-sky-800">{{ t('count.bulletins', { count: n.templates.bulletin }) }}</span>
-          <span class="bs-pill bg-violet-100 text-[13px]! text-violet-800">{{ t('count.flashes', { count: n.templates.flash }) }}</span>
-        </span>
-        <span class="border-t border-slate-100 pt-3 text-[13px] text-slate-600">
-          <template v-if="nextDraft">
-            {{ t('home.nextDraft') }}
-            <strong class="font-semibold text-slate-800">{{ nextDraft.template.title }}</strong>,
-            {{ formatDayAt(nextDraft.at.slice(0, 10), nextDraft.at.slice(11, 16), today) }}
-          </template>
-          <template v-else>{{ t('home.noNextDraft') }}</template>
-        </span>
-      </a>
-
-      <a :href="href({ name: 'bulletins', query: {} })" class="bs-card bs-focus flex flex-[1_1_320px] flex-col gap-3.5 px-6 py-5 text-slate-800 hover:border-slate-300">
-        <span class="flex items-center gap-2.5">
-          <KindTile kind="bulletin" size="md" />
-          <span class="text-base font-semibold text-slate-900">{{ t('nav.bulletins') }}</span>
-          <ChevronRight :size="18" class="ms-auto text-slate-500 rtl:rotate-180" aria-hidden="true" />
-        </span>
-        <span class="flex items-baseline gap-2">
-          <span class="text-4xl leading-none font-bold text-slate-900">{{ n.publications.total }}</span>
-          <span class="text-slate-500">
-            {{
-              n.publications.drafts
-                ? t('home.includingDrafts', { count: n.publications.drafts })
-                : t('home.publicationsWord', { count: n.publications.total })
-            }}
+    <!-- BULLETINS : les chiffres, et de quoi en commencer un -->
+    <section
+      id="bs-home-bulletins"
+      aria-labelledby="bs-home-bulletins-title"
+      class="min-w-0 scroll-mt-6 rounded-3xl border border-slate-200 bg-white px-7 pt-6 pb-7"
+    >
+      <h2 id="bs-home-bulletins-title" class="m-0">
+        <a
+          :href="href({ name: 'bulletins', query: {} })"
+          class="bs-focus flex items-center gap-4 rounded-lg text-slate-900 no-underline hover:text-sky-800"
+        >
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-800" aria-hidden="true">
+            <FileText :size="20" />
           </span>
+          <span class="grow text-xl font-semibold">{{ t('nav.bulletins') }}</span>
+          <ChevronRight :size="20" class="text-slate-600 rtl:rotate-180" aria-hidden="true" />
+        </a>
+      </h2>
+      <p class="m-0 mt-5 flex items-baseline gap-3">
+        <span class="text-[56px] leading-none font-bold text-slate-900">{{ n.publications.total }}</span>
+        <span class="text-lg text-slate-500">
+          {{
+            n.publications.drafts
+              ? t('home.includingDrafts', { count: n.publications.drafts })
+              : t('home.publicationsWord', { count: n.publications.total })
+          }}
         </span>
-        <span class="flex flex-wrap gap-2">
-          <span class="bs-pill bg-sky-100 text-[13px]! text-sky-800">{{ t('count.bulletins', { count: n.publications.bulletin }) }}</span>
-          <span class="bs-pill bg-violet-100 text-[13px]! text-violet-800">{{ t('count.flashes', { count: n.publications.flash }) }}</span>
+      </p>
+      <p class="m-0 mt-[18px] flex flex-wrap gap-2.5">
+        <span class="rounded-full bg-sky-100 px-4 py-1.5 text-[15px] font-medium text-sky-800">
+          {{ t('count.bulletins', { count: n.publications.bulletin }) }}
         </span>
-        <span class="border-t border-slate-100 pt-3 text-[13px] text-slate-600">
-          <template v-if="lastPublished">
-            {{ t('home.lastPublication') }}
-            <strong class="font-semibold text-slate-800">{{ lastPublished.title }}</strong>,
-            {{ formatWhen(lastPublished.publishedAt!) }}
-          </template>
-          <template v-else>{{ t('home.noPublication') }}</template>
+        <span class="rounded-full bg-violet-100 px-4 py-1.5 text-[15px] font-medium text-violet-800">
+          {{ t('count.flashes', { count: n.publications.flash }) }}
         </span>
-      </a>
-    </div>
+      </p>
+      <p class="m-0 mt-[22px] border-t border-slate-100 pt-4 text-[15px] leading-normal text-slate-600">
+        <template v-if="lastPublished">
+          {{ t('home.lastPublication') }}
+          <strong class="font-semibold text-slate-900">{{ lastPublished.title }}</strong>,
+          {{ formatWhen(lastPublished.publishedAt!) }}
+        </template>
+        <template v-else>{{ t('home.noPublication') }}</template>
+      </p>
+
+      <div class="mt-5 border-t border-slate-100 pt-[22px]">
+        <div class="flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-800" aria-hidden="true">
+            <FileText :size="16" />
+          </span>
+          <h3 class="m-0 text-[15px] font-semibold text-slate-900">{{ t('home.startBulletin') }}</h3>
+        </div>
+        <p class="m-0 mt-1 text-[13.5px] leading-normal text-slate-500">
+          {{ startHint[0]
+          }}<button
+            type="button"
+            class="bs-focus cursor-pointer rounded-sm border-0 bg-transparent p-0 font-semibold text-sky-800 underline-offset-2 hover:underline"
+            @click="show('bs-home-templates')"
+          >{{ t('nav.templates') }}</button>{{ startHint[1] }}
+        </p>
+        <div v-if="bulletinTemplates.length" class="mt-4 flex flex-wrap gap-x-4 gap-y-5">
+          <!-- un clic : le numéro de la période en cours ; la fenêtre ne paraît que s'il existe déjà -->
+          <CoverItem
+            v-for="tpl in bulletinTemplates"
+            :key="tpl.id"
+            :tpl="tpl"
+            :label="t('home.newBulletinFrom', { name: tpl.title })"
+            :busy="newPublication.creating === tpl.id"
+            :disabled="newPublication.creating != null"
+            @pick="newIssueOf(tpl)"
+          />
+        </div>
+        <p v-else-if="library.loaded" class="m-0 mt-4 text-[13.5px] text-slate-500">
+          {{ t('home.noBulletinTemplate') }}
+          <a :href="href({ name: 'newTemplate' })" class="font-semibold text-sky-800">{{ t('templates.create') }}</a>
+        </p>
+      </div>
+
+      <div class="mt-6 border-t border-slate-100 pt-[22px]">
+        <div class="flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-800" aria-hidden="true">
+            <Megaphone :size="16" />
+          </span>
+          <h3 class="m-0 text-[15px] font-semibold text-slate-900">{{ t('home.startFlash') }}</h3>
+        </div>
+        <div v-if="flashTemplates.length" class="mt-4 flex flex-wrap gap-x-4 gap-y-5">
+          <!-- un clic : le numéro de la période en cours ; la fenêtre ne paraît que s'il existe déjà -->
+          <CoverItem
+            v-for="tpl in flashTemplates"
+            :key="tpl.id"
+            :tpl="tpl"
+            :label="t('home.newFlashFrom', { name: tpl.title })"
+            :busy="newPublication.creating === tpl.id"
+            :disabled="newPublication.creating != null"
+            @pick="newIssueOf(tpl)"
+          />
+        </div>
+        <p v-else-if="library.loaded" class="m-0 mt-4 text-[13.5px] text-slate-500">
+          {{ t('home.noFlashTemplate') }}
+          <a :href="href({ name: 'newTemplate' })" class="font-semibold text-sky-800">{{ t('templates.create') }}</a>
+        </p>
+      </div>
+
+    </section>
+
+    <!-- MODÈLES : ce qu'ils sont, et leurs couvertures, qui les ouvrent -->
+    <section
+      id="bs-home-templates"
+      aria-labelledby="bs-home-templates-title"
+      class="min-w-0 scroll-mt-6 rounded-3xl border border-slate-200 bg-white px-7 pt-6 pb-7"
+    >
+      <h2 id="bs-home-templates-title" class="m-0">
+        <a :href="href({ name: 'templates' })" class="bs-focus flex items-center gap-4 rounded-lg text-slate-900 no-underline hover:text-sky-800">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700" aria-hidden="true">
+            <LayoutTemplate :size="20" />
+          </span>
+          <span class="grow text-xl font-semibold">{{ t('nav.templates') }}</span>
+          <ChevronRight :size="20" class="text-slate-600 rtl:rotate-180" aria-hidden="true" />
+        </a>
+      </h2>
+      <div role="note" class="mt-5 flex gap-3 rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-3.5">
+        <Info :size="20" class="mt-px shrink-0 text-amber-800" aria-hidden="true" />
+        <div class="text-sm leading-relaxed text-amber-950">
+          <p class="m-0">
+            <strong class="font-semibold">{{ t('home.whatAreTemplates') }}</strong> {{ t('home.templatesAre') }}
+          </p>
+          <p class="m-0 mt-1.5">
+            {{ templatesHint[0]
+            }}<button
+              type="button"
+              class="bs-focus cursor-pointer rounded-sm border-0 bg-transparent p-0 font-semibold text-sky-800 underline-offset-2 hover:underline"
+              @click="show('bs-home-bulletins')"
+            >{{ t('nav.bulletins') }}</button>{{ templatesHint[1] }}
+          </p>
+        </div>
+      </div>
+      <p class="m-0 mt-5 flex items-baseline gap-3">
+        <span class="text-[56px] leading-none font-bold text-slate-900">{{ n.templates.total }}</span>
+        <span class="text-lg text-slate-500">{{ t('home.templatesWord', { count: n.templates.total }) }}</span>
+      </p>
+      <p class="m-0 mt-[18px] flex flex-wrap gap-2.5">
+        <span class="rounded-full bg-sky-100 px-4 py-1.5 text-[15px] font-medium text-sky-800">
+          {{ t('count.bulletins', { count: n.templates.bulletin }) }}
+        </span>
+        <span class="rounded-full bg-violet-100 px-4 py-1.5 text-[15px] font-medium text-violet-800">
+          {{ t('count.flashes', { count: n.templates.flash }) }}
+        </span>
+      </p>
+      <p class="m-0 mt-[22px] border-t border-slate-100 pt-4 text-[15px] leading-normal text-slate-600">
+        <template v-if="nextDraft">
+          {{ t('home.nextDraft') }}
+          <strong class="font-semibold text-slate-900">{{ nextDraft.template.title }}</strong>,
+          {{ formatDayAt(nextDraft.at.slice(0, 10), nextDraft.at.slice(11, 16), today) }}
+        </template>
+        <template v-else>{{ t('home.noNextDraft') }}</template>
+      </p>
+
+      <div class="mt-5 border-t border-slate-100 pt-[22px]">
+        <div class="flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-800" aria-hidden="true">
+            <FileText :size="16" />
+          </span>
+          <h3 class="m-0 text-[15px] font-semibold text-slate-900">{{ t('home.bulletinTemplates') }}</h3>
+          <span class="text-sm text-slate-500">{{ bulletinTemplates.length }}</span>
+        </div>
+        <div v-if="bulletinTemplates.length" class="mt-4 flex flex-wrap gap-x-4 gap-y-5">
+          <CoverItem v-for="tpl in bulletinTemplates" :key="tpl.id" :tpl="tpl" :href="href({ name: 'template', id: tpl.id })" />
+        </div>
+      </div>
+
+      <div class="mt-6 border-t border-slate-100 pt-[22px]">
+        <div class="flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-800" aria-hidden="true">
+            <Megaphone :size="16" />
+          </span>
+          <h3 class="m-0 text-[15px] font-semibold text-slate-900">{{ t('home.flashTemplates') }}</h3>
+          <span class="text-sm text-slate-500">{{ flashTemplates.length }}</span>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-x-4 gap-y-5">
+          <CoverItem v-for="tpl in flashTemplates" :key="tpl.id" :tpl="tpl" :href="href({ name: 'template', id: tpl.id })" />
+          <a
+            :href="href({ name: 'newTemplate' })"
+            class="bs-focus flex h-[148px] w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border-[1.5px] border-dashed border-slate-400 bg-slate-50 text-[13px] font-medium text-slate-600 no-underline hover:border-sky-600 hover:text-sky-800"
+          >
+            <Plus :size="22" aria-hidden="true" />
+            {{ t('home.addTemplate') }}
+          </a>
+        </div>
+      </div>
+    </section>
 
     <div class="flex flex-wrap items-start gap-4">
       <section aria-labelledby="bs-to-publish" class="bs-card min-w-0 flex-[1_1_420px]">

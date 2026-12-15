@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { ui } from '../../store'
 import type { ImageBlock } from '../../types'
 import FieldText from '../FieldText.vue'
+import ImageLibrary from '../ImageLibrary.vue'
 
 const props = defineProps<{ block: ImageBlock; selected: boolean }>()
 
@@ -19,8 +20,6 @@ const error = ref<string | null>(null)
 
 // bibliothèque climweb
 const picking = ref(false)
-const query = ref('')
-const results = ref<api.StoredImage[]>([])
 
 function use(image: api.StoredImage) {
   props.block.src = image.url
@@ -54,20 +53,9 @@ function useUrl() {
   url.value = ''
 }
 
-let searchTimer: number | undefined
-
-async function browse() {
+function browse() {
   picking.value = true
   error.value = null
-  clearTimeout(searchTimer)
-  // debounce : la recherche part à la frappe, inutile d'interroger à chaque touche
-  searchTimer = window.setTimeout(async () => {
-    try {
-      results.value = await api.listImages(query.value)
-    } catch (err) {
-      error.value = (err as Error).message
-    }
-  }, 250)
 }
 </script>
 
@@ -160,41 +148,13 @@ async function browse() {
       </Teleport>
     </figure>
 
-    <div
+    <ImageLibrary
       v-if="picking"
-      class="absolute inset-0 z-30 flex min-h-56 flex-col gap-2 rounded-lg border border-slate-300 bg-white p-3 shadow-xl"
+      class="absolute inset-0 z-30 min-h-56 rounded-lg border border-slate-300 bg-white p-3 shadow-xl"
       @click.stop
-    >
-      <div class="flex items-center gap-2">
-        <input
-          v-model="query"
-          name="image-search"
-          :aria-label="t('image.search')"
-          :placeholder="t('image.search')"
-          class="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-sm focus:outline-1 focus:outline-sky-600"
-          @keydown.enter="browse"
-          @input="browse"
-        />
-        <button
-          class="rounded px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
-          @click="picking = false"
-        >
-          {{ t('image.cancel') }}
-        </button>
-      </div>
-      <div v-if="results.length" class="grid min-h-0 flex-1 grid-cols-4 gap-2 overflow-y-auto">
-        <button
-          v-for="img in results"
-          :key="img.id"
-          class="overflow-hidden rounded border border-slate-200 hover:border-sky-500"
-          :title="img.title"
-          @click="use(img)"
-        >
-          <img :src="img.thumb" :alt="img.title" class="h-20 w-full object-cover" />
-        </button>
-      </div>
-      <p v-else class="flex-1 py-6 text-center text-sm text-slate-500">{{ t('image.noImages') }}</p>
-    </div>
+      @pick="use"
+      @cancel="picking = false"
+    />
 
     <p v-if="error" class="mt-1 text-xs text-red-600">{{ error }}</p>
 

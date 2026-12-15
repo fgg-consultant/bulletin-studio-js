@@ -37,6 +37,12 @@ export interface BulletinDoc {
   cadence: Cadence
   /** un modèle seulement : l'heure de ses brouillons, ou null */
   draftAt: string | null
+  /** un modèle seulement : sa couverture à l'accueil (covers.ts) ; vide : celle de son
+   *  genre et de sa cadence */
+  cover: string
+  /** un modèle seulement : une image de la bibliothèque à la place de ce dessin, ou null
+   *  (le dessin reste choisi : il revient si on l'enlève) */
+  coverImage: api.CoverImage | null
   /** la ProductPage hôte — les parutions d'un modèle la partagent */
   parent: number | null
   parentTitle: string
@@ -56,7 +62,7 @@ export const doc = reactive<BulletinDoc>({
   id: null, title: '', kind: 'bulletin', blocks: [], caption: '', share: null, identity: { ...DEFAULT_IDENTITY },
   forecast: emptyForecast(),
   isTemplate: false,
-  date: null, validUntil: null, cadence: 'daily', draftAt: null, parent: null, parentTitle: '',
+  date: null, validUntil: null, cadence: 'daily', draftAt: null, cover: '', coverImage: null, parent: null, parentTitle: '',
   template: null, issueCount: 0, backgrounds: [], live: false, hasUnpublishedChanges: false, publishedAt: null, url: null,
 })
 
@@ -107,7 +113,9 @@ function payload(): api.BulletinPayload {
     isTemplate: doc.isTemplate,
     // l'image que montrera un lien partagé, une fois la page publiée
     shareImage: flash ? (doc.share?.imageId ?? null) : firstImageId(doc.blocks),
-    ...(doc.isTemplate ? { cadence: doc.cadence, draftAt: doc.draftAt } : {}),
+    ...(doc.isTemplate
+      ? { cadence: doc.cadence, draftAt: doc.draftAt, cover: doc.cover, coverImage: doc.coverImage?.id ?? null }
+      : {}),
     // un champ date vidé : on garde le jour enregistré plutôt que d'en envoyer un vide
     ...(standalone.value && doc.date ? { date: doc.date } : {}),
   }
@@ -138,6 +146,8 @@ function apply(b: api.BulletinFull | api.BulletinMeta, stored?: api.StoredDoc) {
   doc.validUntil = b.validUntil
   doc.cadence = b.cadence
   doc.draftAt = b.draftAt
+  doc.cover = b.cover ?? ''
+  doc.coverImage = b.coverImage ?? null
   doc.parent = b.parent
   doc.parentTitle = b.parentTitle
   doc.template = b.template
@@ -218,6 +228,8 @@ export async function createBulletin(b: {
   parent: number
   isTemplate?: boolean
   cadence?: Cadence
+  /** un modèle : la couverture de son départ */
+  cover?: string
   kind?: Kind
   /** un flash : le texte du post de départ */
   caption?: string
@@ -233,6 +245,7 @@ export async function createBulletin(b: {
     parent: b.parent,
     kind: b.kind ?? 'bulletin',
     ...(b.cadence ? { cadence: b.cadence } : {}),
+    ...(b.cover ? { cover: b.cover } : {}),
     ...(b.date ? { date: b.date } : {}),
   })
   return created.id

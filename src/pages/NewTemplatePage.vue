@@ -42,7 +42,7 @@ async function pick(starter: Template) {
     const name = starter.name ?? t('chooser.templateName', { label: starter.label.toLowerCase() })
     const id = await createBulletin({
       blocks: starter.make(), title: name, parent: productId.value, isTemplate: true,
-      cadence: starter.cadence, kind: starter.kind, caption: starter.caption,
+      cadence: starter.cadence, cover: starter.cover ?? 'generic', kind: starter.kind, caption: starter.caption,
     })
     go({ name: 'editor', id })
   } catch (e) {

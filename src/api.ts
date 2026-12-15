@@ -80,6 +80,11 @@ export interface BulletinMeta {
   /** un modèle seulement : le premier jour de chaque période à cette heure (HH:MM,
    *  heure du site), un brouillon de numéro est préparé ; null : jamais */
   draftAt: string | null
+  /** un modèle seulement : le nom de sa couverture (covers.ts), le dessin que l'accueil
+   *  montre pour en partir ; vide : celle de son genre et de sa cadence */
+  cover: string
+  /** un modèle seulement : une image de la bibliothèque à la place du dessin, ou null */
+  coverImage: CoverImage | null
   /** pk de la ProductPage hôte : les parutions d'un modèle la partagent */
   parent: number
   parentTitle: string
@@ -163,6 +168,12 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json()
 }
 
+/** l'image d'un modèle à la place de son dessin : sa vignette, à la taille des dessins */
+export interface CoverImage {
+  id: number
+  url: string
+}
+
 export interface BulletinPayload {
   title: string
   doc: StoredDoc & { blocks: Block[] }
@@ -171,6 +182,9 @@ export interface BulletinPayload {
   /** un modèle seulement ; absents, le serveur n'y touche pas */
   cadence?: Cadence
   draftAt?: string | null
+  cover?: string
+  /** l'id de l'image de la couverture ; null : le dessin */
+  coverImage?: number | null
   /** l'image que montre un lien partagé (l'og:image de climweb), de la bibliothèque */
   shareImage?: number | null
   /** une publication sans modèle seulement : son jour (« Effective from »). Celle d'un
